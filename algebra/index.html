@@ -592,6 +592,9 @@ svg.nl{width:100%;height:auto;display:block;margin-top:10px;overflow:visible}
 .u3part{display:inline-block;margin:0 .7em .2em 0;white-space:nowrap}
 .u3eqs{font-size:.62em;line-height:1.5}
 .mtitle{margin:-6px 0 0;font-weight:800;color:var(--cci,var(--ink))}
+.u3grid{max-width:520px}.u3grid th{font-family:var(--math);font-size:20px;font-weight:400;padding:6px 8px;background:#F4F6FB}.u3grid td{padding:6px}.u3grid input.num{width:100%;min-width:64px}
+.u3syn{max-width:420px}.u3syn td,.u3syn th{text-align:center;padding:6px;font-size:20px}.u3syn .u3box{border-right:2px solid var(--ink);font-weight:800}.u3syn .u3bot td{border-top:2px solid var(--ink)}.u3syn input.num{width:58px}
+.u3long{display:grid;gap:10px;max-width:420px}.u3long .field{display:grid;gap:4px}
 </style>
 </head>
 <body>
@@ -1261,8 +1264,8 @@ function ask(ctx, spec) {
         if ((st.rb === ']') !== !!A.bc) rb.click();
       };
     } else {
-      const isExpr = f.kind === 'expr';
-      o.input = numInput(f.aria || (typeof f.label === 'string' ? f.label.replace(/<[^>]+>/g, '') : 'answer'), (isExpr ? 'wide ' : '') + (f.cls || ''));
+      const isExpr = f.kind === 'expr', isCx = f.kind === 'cplx';
+      o.input = numInput(f.aria || (typeof f.label === 'string' ? f.label.replace(/<[^>]+>/g, '') : 'answer'), (isExpr || isCx ? 'wide ' : '') + (f.cls || ''));
       if (f.color) o.input.style.setProperty('--c', `var(--${f.color})`);
       if (isExpr) {
         o.prev = el('div', { class: 'preview' });
@@ -1277,6 +1280,13 @@ function ask(ctx, spec) {
       o.check = () => {
         const raw = o.input.value.trim();
         if (!raw) return { ok: false, msg: f.empty || 'Fill in every box.' };
+        /* a complex number typed like 13 − i or −3 + 2i */
+        if (isCx) {
+          const z = parseCplx(raw);
+          if (!z) return { ok: false, msg: `I can’t read “${raw}”. Type it like 13 − i or −3 + 2i.` };
+          if (near(z.re, f.ans.re) && near(z.im, f.ans.im)) return { ok: true };
+          return { ok: false, msg: (f.why && f.why(z)) || 'Not quite. Check the real part and the i part.' };
+        }
         if (!isExpr) {
           const undef = /^(undefined|und|dne|none|no value|doesn.t exist)$/i.test(raw.replace(/\s+/g, ' '));
           if (f.ans === null) {
@@ -1314,6 +1324,8 @@ function ask(ctx, spec) {
       o.mark = s => { o.input.classList.remove('ok', 'bad', 'almost'); if (s) o.input.classList.add(s); };
       o.lock = () => { o.input.readOnly = true; };
       o.testFill = () => {
+        if (isCx) { o.input.value = cxT(f.ans).replace(new RegExp(MINUS, 'g'), '-'); return; }
+        if (!isExpr && typeof f.test === 'string') { o.input.value = f.test; return; }
         if (f.ans === null) { o.input.value = 'undefined'; return; }
         let v = f.test != null ? f.test : f.ans;
         if (v instanceof Poly) v = v.terms().map(([d, c], i) => (i ? (c < 0 ? ' - ' : ' + ') : (c < 0 ? '-' : '')) + (d === 0 || !near(Math.abs(c), 1) ? fmt(Math.abs(c)).replace(MINUS, '-') : '') + (d ? (f.v || 'x') + (d > 1 ? '^' + d : '') : '')).join('') || '0';
@@ -1333,13 +1345,13 @@ function ask(ctx, spec) {
   w.append(fieldsNode);
   if (F.some(o => o.f.kind === 'expr')) {
     const v = F.find(o => o.f.kind === 'expr').f.v || 'x';
-    const keys = el('div', { class: 'keys', 'aria-label': 'Math keys' }, [v, '^2', '(', ')', '/', '−', '+'].map(k => el('button', { type: 'button', tabindex: '-1', onclick: () => {
+    const keys = el('div', { class: 'keys', 'aria-label': 'Math keys' }, [v, '^2', '^3', '(', ')', '/', '−', '+'].map(k => el('button', { type: 'button', tabindex: '-1', onclick: () => {
       const t = lastExpr; if (!t || t.input.readOnly) return;
       const inp = t.input, s = inp.selectionStart ?? inp.value.length, e2 = inp.selectionEnd ?? inp.value.length;
       const ins = k === '−' ? '-' : k;
       inp.value = inp.value.slice(0, s) + ins + inp.value.slice(e2); inp.focus(); inp.setSelectionRange(s + ins.length, s + ins.length);
       inp.dispatchEvent(new Event('input'));
-    } }, k === '^2' ? '²' : k)));
+    } }, k === '^2' ? '²' : k === '^3' ? '³' : k)));
     keys.addEventListener('mousedown', e => e.preventDefault());
     w.append(keys);
   }
@@ -6070,7 +6082,7 @@ function mLevel(id, extra) {
   const I = CRS.info[id];
   return Object.assign({ unit: CRS.unit, kind: 'q', practice: true, graph: true, form: I.form, chapter: Object.assign({}, CRS.chap, { c: I.color }) }, extra);
 }
-const qTag = id => CRS.name(id).replace('Question ', 'Q');
+const qTag = id => CRS.tag ? CRS.tag(id) : CRS.name(id).replace('Question ', 'Q');
 function startStep(id, step) {
   const nm = CRS.name(id), S = MSTEPS.find(s => s.key === step);
   let run;
@@ -7123,7 +7135,7 @@ function u3Hook(Q, id) {
 
 /* ---------- the course: plugs into the same mastery path as Unit 2 ---------- */
 const U3IDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q8', 'q9', 'bonus'];
-const u3Name = id => id === 'bonus' ? 'Bonus' : `Question ${QUIZ3[id].num}`;
+const u3Name = id => id === 'bonus' ? 'Question 10' : `Question ${QUIZ3[id].num}`;
 Object.keys(QUIZ3).forEach(id => u3Hook(QUIZ3[id], id));
 const U3INFO = {
   q1: { title: 'Completing the square', color: 'c1', form: 'Complete the square', twin: twinCTS1 },
@@ -7168,6 +7180,1152 @@ const SPEED3 = [
   { q: () => `In a sign chart for ${M('>=')}, the zeros get…`, opts: ['square brackets [ ]', 'round brackets ( )', 'left out entirely', '∞'], a: 0 },
   { q: () => `${M('x^2 - 4x - 5 > 0')}. Solve.`, opts: ['(−∞, −1) ∪ (5, ∞)', '(−1, 5)', '(−∞, −1] ∪ [5, ∞)', '(−5, 1)'], a: 0 }
 ];
+</script>
+
+<script>
+/* ======================= Quiz 3.1–3.3, the rest of 3.4–3.7, and Unit 4 (4.1–4.3) =======================
+   Cards are built from "parts": each part is one question from the sheet with its own steps,
+   walk-through scene and quick check. A twin rebuilds every part with new numbers, so the mastery
+   path, the help buttons and "fix only the missed parts" all work part by part. */
+const U31CHAP = { id: 'u31p', unit: 3, c: 'c3', num: 'P', title: 'Master the quiz' };
+const U4CHAP = { id: 'u4p', unit: 4, c: 'c6', num: 'P', title: 'Master the quiz' };
+const SUPT = { 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸' };
+const signed = v => (v < 0 ? MINUS : '') + fmt(Math.abs(v));
+/* exact fractions with any small denominator (fmt only knows a few), for answers like −2/7 */
+function ratP(v) { for (let d = 1; d <= 60; d++) { const n = v * d; if (near(n, Math.round(n))) return [Math.round(n), d]; } return [v, 1]; }
+const fmtR = v => { const [n, d] = ratP(v); return d === 1 ? fmt(n) : `${n < 0 ? MINUS : ''}${Math.abs(n)}/${d}`; };
+const fmtRH = v => { const [n, d] = ratP(v); return d === 1 ? fmt(n) : `${n < 0 ? MINUS : ''}${frH(Math.abs(n), d)}`; };
+function asFactorR(r) { const [n, d] = ratP(r); return [d, n]; }
+const plus = v => (v < 0 ? `${MINUS} ${fmt(-v)}` : `+ ${fmt(v)}`);
+
+/* ---------- complex numbers ---------- */
+const cx = (re, im) => ({ re, im });
+const cAdd = (a, b) => cx(a.re + b.re, a.im + b.im), cMul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+function cxS(z, it) {
+  const I = it ? '<i>i</i>' : 'i', parts = [];
+  if (!near(z.re, 0) || near(z.im, 0)) parts.push(fmt(z.re));
+  if (!near(z.im, 0)) {
+    const a = Math.abs(z.im), body = (near(a, 1) ? '' : fmt(a)) + I;
+    parts.push(parts.length ? `${z.im < 0 ? MINUS : '+'} ${body}` : (z.im < 0 ? MINUS : '') + body);
+  }
+  return parts.join(' ');
+}
+const cxH = z => cxS(z, true), cxT = z => cxS(z, false);
+/* reads 13 − i, −3+2i, 8 + 6i, −i, i/4, (1/4)i, 13 */
+function parseCplx(s) {
+  s = String(s).replace(/[−–—]/g, '-').replace(/\s+/g, '').replace(/\*/g, '').toLowerCase();
+  if (!s) return null;
+  let re = 0, im = 0;
+  for (const t of s.replace(/(.)-/g, '$1+-').split('+').filter(Boolean)) {
+    const n = (t.match(/i/g) || []).length;
+    if (n > 1) return null;
+    if (n === 1) {
+      let c = t.replace('i', '');
+      if (c === '') c = '1'; else if (c === '-') c = '-1';
+      c = c.replace(/^(-?)\//, '$11/');
+      const v = parseNum(c); if (Number.isNaN(v)) return null; im += v;
+    } else { const v = parseNum(t); if (Number.isNaN(v)) return null; re += v; }
+  }
+  return cx(re, im);
+}
+
+/* ---------- polynomials ---------- */
+const PL = o => new Poly(Object.assign({}, o)).clean();
+const lin = (a, b) => PL({ 1: a, 0: b });
+function ptT(p, v = 'x') {
+  const ts = p.terms(); if (!ts.length) return '0';
+  return ts.map(([d, c], i) => {
+    const a = Math.abs(c), sign = i === 0 ? (c < 0 ? MINUS : '') : (c < 0 ? ` ${MINUS} ` : ' + ');
+    return sign + (d === 0 || !near(a, 1) ? fmt(a) : '') + (d === 0 ? '' : v + (d > 1 ? SUPT[d] || '^' + d : ''));
+  }).join('');
+}
+const ph = (p, v = 'x') => polyHTML(p, v);
+const mono = (c, d, v = 'x') => PL({ [d]: c });
+/* terms of a polynomial in the order they're written, highest power first */
+const termsOf = p => p.terms().map(([d, c]) => PL({ [d]: c }));
+function fitAny(fn, lo = -4, hi = 4) {
+  let m = 0;
+  for (let x = lo; x <= hi; x += .05) { const y = Math.abs(fn(x)); if (isFinite(y)) m = Math.max(m, y); }
+  const s = Math.max(1, Math.ceil(m / 9));
+  return { s, fn: x => fn(x) / s };
+}
+function drawFn(g, fn, note = true, lo, hi) {
+  g.reset();
+  const F = fitAny(fn, lo, hi);
+  g.setFn('pq', F.fn, 'curve-main');
+  if (note && F.s > 1) g.label(-9.7, 9.6, `drawn ÷ ${F.s} to fit`, 'glabel parent u3small', 'start');
+  return F;
+}
+const sceneFn = (fn, lo, hi) => { const F = fitAny(fn, lo, hi); return Z => { Z.curve('pq', F.fn); if (F.s > 1) Z.label(-9.7, 9.6, `drawn ÷ ${F.s} to fit`, 'glabel parent u3small', 'start'); }; };
+
+/* the part machinery */
+const PT = {};
+const tagOf = nums => 'Q' + nums.join('·');
+function makeCard(parts, color) {
+  const Q = { type: 'parts', parts, color };
+  Q.html = parts.map(p => `<span class="u3part">${p.num ? `<b>${p.num}.</b> ` : ''}${p.html}</span>`).join(' ');
+  return Q;
+}
+function runParts(ctx, Q, mode, only) {
+  const H0 = u3Start(ctx, Q, mode), steps = [];
+  ctx._partShown = null;
+  Q.parts.forEach((p, pi) => {
+    const key = 'abc'[pi], label = p.num ? `Question ${p.num}` : `Problem ${key}`;
+    const H = Object.assign({}, H0, { key, label, p, ctx });
+    const add = (name, fn) => steps.push([`${key}: ${name}`, next => {
+      if (ctx._partShown !== p) { ctx._partShown = p; ctx.board.q(Q.label, label, p.html); if (PT[p.type].draw) PT[p.type].draw(ctx.graph, p); else ctx.graph.reset(); }
+      fn(next);
+    }]);
+    PT[p.type].steps(H, add);
+  });
+  runSteps(ctx, steps, Q, mode, only);
+}
+function watchParts(Q) {
+  const t0 = PT[Q.parts[0].type], intro = t0.intro ? [Object.assign({ name: t0.introName || 'The idea', color: Q.color, eq: t0.introEq || '' }, t0.intro())] : [];
+  const parts = Q.parts.map((p, pi) => Object.assign({ name: p.num ? `Question ${p.num}` : `Problem ${'abc'[pi]}`, color: Q.color, eq: `<span class="u3eqs">${p.html}</span>` }, PT[p.type].scene(p)));
+  return intro.concat(parts).map(s => { if (s.check) s.beats.push({ say: s.check.q.replace(/<[^>]+>/g, ''), run: Z => Z.clear(), quiz: s.check }); return s; });
+}
+function makeCourse(o) {
+  const C = Object.assign({ ids: [], info: {}, quiz: {} }, o);
+  o.cards.forEach(cd => {
+    const real = makeCard(cd.parts, cd.color);
+    C.ids.push(cd.id); C.quiz[cd.id] = real;
+    C.info[cd.id] = { title: cd.title, color: cd.color, form: cd.form, twin: () => hookParts(makeCard(real.parts.map(p => PT[p.type].regen(p)), cd.color), C, cd.id) };
+    hookParts(real, C, cd.id);
+  });
+  C.name = id => { const ns = C.quiz[id].parts.map(p => p.num); return ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns.slice(0, -1).join(', ')} & ${ns[ns.length - 1]}`; };
+  C.tag = id => tagOf(C.quiz[id].parts.map(p => p.num));
+  C.watch = id => watchParts(C.quiz[id]);
+  C.run = (ctx, Q, mode, only) => runParts(ctx, Q, mode, only);
+  return C;
+}
+function hookParts(Q, C, id) {
+  const off = R => PT[R.parts[0].type].intro ? 1 : 0;
+  Q.card = id;
+  Q.topic = name => ({ pi: Math.max(0, 'abc'.indexOf(name[0])) });
+  Q.taught = T => { const R = C.quiz[id], sc = watchParts(R), s = sc[Math.min(T.pi + off(R), sc.length - 1)]; return helpPlayer(`Where this was taught · ${s.name}`, [s], 0); };
+  Q.example = T => {
+    const E = C.info[id].twin(), sc = watchParts(E), s = sc[Math.min(T.pi + off(E), sc.length - 1)];
+    return helpPlayer('Example · the same kind of problem with new numbers', [Object.assign(s, { name: 'Worked example', beats: s.beats.filter(b => !b.quiz) })]);
+  };
+  return Q;
+}
+/* the usual "make it = 0" step */
+function zeroAsk(H, E, next, title) {
+  const flip = (want, name) => v => near(v, -want) ? 'A term that crosses the = sign flips its sign. Keep x² positive.' : `Recheck ${name}.`;
+  ask(H.ctx, {
+    title: title || 'Get 0 on one side',
+    lede: H.say(['Move everything to the side with x².', ...moveSay(E)], `Write it as ${M('ax^2 + bx + c = 0')}.`),
+    body: [big3(E.html)], layout: ml(0, '<i>x</i><sup>2</sup> +', 1, '<i>x</i> +', 2, '= 0'),
+    fields: [nf('a', E.A, flip(E.A, 'a'), 'a'), nf('b', E.B, flip(E.B, 'b'), 'b'), nf('c', E.C, flip(E.C, 'c'), 'c')],
+    hints: H.help([() => moveSay(E).join(' '), () => mh(E.stdH)]),
+    work: () => [E.stdH], xp: 10, onDone: next
+  });
+}
+
+/* ======================= Quiz 3.1–3.3 ======================= */
+/* ---------- solving by factoring (zero product property) ---------- */
+const facInner = ([d, n]) => `${d === 1 ? '' : d}<i>x</i> ${n < 0 ? '+' : MINUS} ${fmt(Math.abs(n))}`;
+function zpMake(L, R, num) {
+  const E = eqn(L, R), { A, B, C } = E, p = { type: 'zp', num, L, R, E, html: E.html, roots: E.roots.slice(), moved: !E.zero };
+  if (near(C, 0)) { const g = u3gcd(A, B); p.kind = 'gcfx'; p.g = g; p.inner = [A / g, B / g]; p.roots = [0, -B / A]; }
+  else {
+    const g = u3gcd(u3gcd(A, B), C);
+    p.kind = g > 1 ? 'gcf' : A === 1 ? 'monic' : 'ac';
+    p.g = g; p.tri = [A / g, B / g, C / g];
+    p.facs = E.roots.map(asFactorR);
+    if (p.kind !== 'ac') p.pair = p.facs.map(f => -f[1]);
+    else { const [[d1, n1], [d2, n2]] = p.facs; p.pair = [-d1 * n2, -d2 * n1]; }
+  }
+  p.facH = p.kind === 'gcfx' ? `${p.g}<i>x</i>(${sideH([[1, p.inner[0]], [0, p.inner[1]]])})` : (p.kind === 'gcf' ? p.g : '') + p.facs.map(f => `(${facInner(f)})`).join('');
+  p.facT = p.facH.replace(/<[^>]+>/g, '');
+  return p;
+}
+const rootsH = rs => rs.map(r => `<i>x</i> = ${fmtRH(r)}`).join(' or ');
+const rootsT = rs => rs.map(r => `x = ${fmtR(r)}`).join(' or ');
+PT.zp = {
+  introEq: '<i>A</i> · <i>B</i> = 0',
+  intro: () => ({ beats: [
+    { say: 'Zero product property: if A times B is 0, then A is 0 or B is 0.', run: Z => Z.work('<i>A</i> · <i>B</i> = 0 &nbsp;→&nbsp; <i>A</i> = 0 or <i>B</i> = 0') },
+    { say: 'So factor the equation into pieces that multiply.', run: Z => Z.work('(<i>x</i> − 3)(<i>x</i> + 2) = 0') },
+    { say: 'Then set each piece equal to 0.', run: Z => Z.work('<i>x</i> − 3 = 0 &nbsp; or &nbsp; <i>x</i> + 2 = 0') },
+    { say: 'x = 3 or x = −2. Those are where the graph crosses.', run: async Z => { await Z.curve('d', x => (x - 3) * (x + 2) / 1.5); Z.dot(3, 0, 'pt-inv'); Z.dot(-2, 0, 'pt-inv'); Z.work('<i>x</i> = 3 or <i>x</i> = −2'); } }
+  ], check: { q: '(x − 5)(x + 1) = 0. What are the solutions?', again: 2, options: opts3('<i>x</i> = 5 or <i>x</i> = −1', [
+    ['<i>x</i> = −5 or <i>x</i> = 1', 'Each piece is 0 at the opposite of its number: x − 5 = 0 means x = 5.'], ['<i>x</i> = 5 only', 'Either piece can be 0, so there are two answers.'], ['<i>x</i> = −5 or <i>x</i> = −1', 'x − 5 = 0 means x = 5.']]) } }),
+  draw(g, p) { g.reset(); const F = u3Fit(p.E.A, p.E.B, p.E.C); g.setFn('u3q', F.fn, 'curve-main'); if (F.s > 1) g.label(-9.7, 9.6, `drawn ÷ ${F.s} to fit`, 'glabel parent u3small', 'start'); },
+  steps(H, add) {
+    const p = H.p, E = p.E, ctx = H.ctx;
+    if (p.moved) add('equal to 0', next => zeroAsk(H, E, next));
+    if (p.kind === 'gcfx') add('common factor', next => choose(ctx, {
+      title: 'Pull out what every term shares',
+      lede: H.say(['Both terms have an x, and their numbers share a factor.', `Take out the greatest one: ${p.g}x.`], 'Factor out the greatest common factor.'),
+      body: [big3(E.stdH)], cols: 1,
+      options: opts3(p.facH, [
+        [`<i>x</i>(${sideH([[1, E.A], [0, E.B]])})`, `That works, but ${p.g}x is a bigger common factor.`],
+        [`${p.g}(${sideH([[2, p.inner[0]], [1, p.inner[1]]])})`, 'Both terms also share an x. Take it out too.'],
+        [`${p.g}<i>x</i>(${sideH([[1, p.inner[0]], [0, E.B]])})`, `Divide both terms by ${p.g}x.`]]),
+      work: () => [`${p.facH} = 0`], success: 'Now it’s two pieces multiplied.', xp: 10, onDone: next
+    }));
+    if (p.kind === 'gcf') add('common factor', next => ask(ctx, {
+      title: 'Pull out the common factor',
+      lede: H.say([`Every number divides by ${p.g}.`, `Divide each term by ${p.g}.`], 'Factor out the greatest common factor.'),
+      body: [big3(E.stdH)], layout: ml(`${p.g}(`, 0, '<i>x</i><sup>2</sup> +', 1, '<i>x</i> +', 2, ') = 0'),
+      fields: p.tri.map((v, i) => nf('t' + i, v, () => `${fmt([E.A, E.B, E.C][i])} ÷ ${p.g} = ${fmt(v)}.`, ['x² number', 'x number', 'plain number'][i])),
+      hints: H.help([() => `${E.A} ÷ ${p.g}, ${E.B} ÷ ${p.g}, ${E.C} ÷ ${p.g}`]),
+      work: () => [`${p.g}(${sideH(std3(...p.tri))}) = 0`], xp: 10, onDone: next
+    }));
+    if (p.kind === 'monic' || p.kind === 'gcf') {
+      const [, b, c] = p.tri;
+      add('two numbers', next => ask(ctx, {
+        title: 'Two numbers',
+        lede: H.say([`Find two numbers that multiply to ${fmt(c)} and add to ${fmt(b)}.`, 'Try factor pairs of the last number.'], `Two numbers: multiply to ${fmt(c)}, add to ${fmt(b)}.`),
+        body: [big3(`${sideH(std3(1, b, c))} = 0`)], layout: ml('', 0, '&nbsp;and&nbsp;', 1),
+        fields: p.pair.map((v, i) => nf('m' + i, v, () => `They must multiply to ${fmt(c)} and add to ${fmt(b)}.`, 'number ' + (i + 1), { anyOrder: p.pair })),
+        hints: H.help([() => `One of them is ${fmt(p.pair[0])}.`]),
+        work: () => [`${p.facH} = 0`], success: `So it factors as ${mh(p.facH)}.`, xp: 12, onDone: next
+      }));
+    }
+    if (p.kind === 'ac') {
+      add('a times c', next => ask(ctx, {
+        title: 'Multiply a × c',
+        lede: H.say([`When a isn’t 1, start with a × c: ${fmt(E.A)} × ${signed(E.C)}.`], 'Find a × c.'),
+        body: [big3(E.stdH)], layout: ml('<i>a</i> × <i>c</i> =', 0),
+        fields: [nf('ac', E.A * E.C, v => near(v, -E.A * E.C) ? 'Keep the sign of c.' : `${fmt(E.A)} × ${signed(E.C)}.`, 'a times c')],
+        work: () => [`<i>ac</i> = ${fmt(E.A * E.C)}`], xp: 8, onDone: next
+      }));
+      add('two numbers', next => ask(ctx, {
+        title: 'Two numbers',
+        lede: H.say([`Find two numbers that multiply to ${fmt(E.A * E.C)} and add to ${fmt(E.B)}.`], `Multiply to ${fmt(E.A * E.C)}, add to ${fmt(E.B)}.`),
+        layout: ml('', 0, '&nbsp;and&nbsp;', 1),
+        fields: p.pair.map((v, i) => nf('m' + i, v, () => `They must multiply to ${fmt(E.A * E.C)} and add to ${fmt(E.B)}.`, 'number ' + (i + 1), { anyOrder: p.pair })),
+        hints: H.help([() => `One of them is ${fmt(p.pair[0])}.`]),
+        work: () => [`${sideH([[2, E.A], [1, p.pair[0]], [1, p.pair[1]], [0, E.C]])} = 0`], success: 'Use them to split the middle term.', xp: 12, onDone: next
+      }));
+      const std = sideH(std3(E.A, E.B, E.C)), expand = fs => ph(fs.reduce((a, [d, n]) => a.mul(lin(d, -n)), PL({ 0: 1 })));
+      const [f1, f2] = p.facs, wr = [[[f1[0], -f1[1]], [f2[0], -f2[1]]], [[f1[0], f2[1]], [f2[0], f1[1]]], [[f2[0], f1[1]], [f1[0], f2[1]]], [[f1[0], -f1[1]], f2], [f1, [f2[0], -f2[1]]]];
+      add('factor', next => choose(ctx, {
+        title: 'Split, group and factor',
+        lede: H.say([`Split the middle: ${mh(sideH([[2, E.A], [1, p.pair[0]], [1, p.pair[1]], [0, E.C]]))}.`, 'Factor each pair, then pull out the bracket they share.'], 'Which is the factored form?'),
+        body: [big3(E.stdH)], cols: 2,
+        options: opts3(p.facH, wr.filter(fs => expand(fs) !== std).map(fs => [fs.map(f => `(${facInner(f)})`).join(''), `Multiply it out: you get ${expand(fs)}.`])),
+        work: () => [`${p.facH} = 0`], xp: 12, onDone: next
+      }));
+    }
+    add('solve', next => ask(ctx, {
+      title: 'Set each factor to 0',
+      lede: H.say(['Each factor can be the zero.', 'Fractions are fine, like −10/3.'], 'Solve. Fractions are fine.'),
+      body: [big3(`${p.facH} = 0`)], layout: ml('<i>x</i> =', 0, '&nbsp; or &nbsp; <i>x</i> =', 1),
+      fields: p.roots.map((r, i) => nf('r' + i, r, v => p.roots.some(q => near(v, -q) && !near(q, 0)) ? 'Flip the sign: x − 3 = 0 means x = 3.' : (p.facs || []).some(f => f[0] !== 1 && near(v, f[1])) ? 'Divide by the number in front of x: 7x + 2 = 0 gives x = −2/7.' : 'Set each factor equal to 0 and solve it.', 'solution ' + (i + 1), { anyOrder: p.roots, test: fmtR(r).replace(MINUS, '-') })),
+      hints: H.help([() => rootsT(p.roots)]),
+      work: () => [rootsH(p.roots)], after: async () => u3Roots(H.ctx.graph, p.roots), success: 'Right where the graph crosses.', xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    const E = p.E, F = u3Fit(E.A, E.B, E.C), base = Z => { Z.curve('q', F.fn); fitNote(F.s, Z); }, beats = [];
+    if (p.moved) beats.push({ say: `Get 0 on one side: ${moveSay(E).join(' ').toLowerCase()}`, run: Z => { base(Z); Z.work(E.stdH); } });
+    if (p.kind === 'gcfx') beats.push({ say: `Every term has ${p.g}x in it. Pull it out.`, run: Z => { base(Z); Z.work(`${p.facH} = 0`); } });
+    if (p.kind === 'gcf') beats.push({ say: `Every number divides by ${p.g}. Pull it out.`, run: Z => { base(Z); Z.work(`${p.g}(${sideH(std3(...p.tri))}) = 0`); } });
+    if (p.kind === 'monic' || p.kind === 'gcf') {
+      const [, b, c] = p.tri;
+      beats.push({ say: `Two numbers that multiply to ${signed(c)} and add to ${signed(b)}.`, run: Z => { base(Z); Z.work(`? × ? = ${fmt(c)} &nbsp;&nbsp; ? + ? = ${fmt(b)}`); } },
+        { say: `${signed(p.pair[0])} and ${signed(p.pair[1])} work.`, run: Z => { base(Z); Z.work(`${fmt(p.pair[0])} × ${fmtP(p.pair[1])} = ${fmt(c)} &nbsp;&nbsp; ${fmt(p.pair[0])} + ${fmtP(p.pair[1])} = ${fmt(b)}`); } },
+        { say: `So it factors as ${p.facT}.`, run: Z => { base(Z); Z.work(`${p.facH} = 0`); } });
+    }
+    if (p.kind === 'ac') {
+      const [[d1, n1], [d2, n2]] = p.facs, [m, n] = p.pair;
+      const g2 = `${d1 === 1 ? '' : d1}<i>x</i>(${facInner([d2, n2])}) ${-n1 < 0 ? MINUS : '+'} ${fmt(Math.abs(n1))}(${facInner([d2, n2])})`;
+      beats.push({ say: `a × c is ${fmt(E.A)} × ${signed(E.C)} = ${signed(E.A * E.C)}.`, run: Z => { base(Z); Z.work(`<i>ac</i> = ${fmt(E.A * E.C)}`); } },
+        { say: `Two numbers: multiply to ${signed(E.A * E.C)}, add to ${signed(E.B)}. That’s ${signed(m)} and ${signed(n)}.`, run: Z => { base(Z); Z.work(`${fmt(m)} × ${fmtP(n)} = ${fmt(E.A * E.C)} &nbsp; ${fmt(m)} + ${fmtP(n)} = ${fmt(E.B)}`); } },
+        { say: 'Use them to split the middle term.', run: Z => { base(Z); Z.work(`${sideH([[2, E.A], [1, m], [1, n], [0, E.C]])} = 0`); } },
+        { say: 'Factor each pair.', run: Z => { base(Z); Z.work(`${g2} = 0`); } },
+        { say: `They share (${facInner([d2, n2]).replace(/<[^>]+>/g, '')}). Pull it out.`, run: Z => { base(Z); Z.work(`${p.facH} = 0`); } });
+    }
+    beats.push({ say: 'Set each factor equal to 0.', run: Z => { base(Z); Z.work(`${p.facH} = 0`); } },
+      { say: `${rootsT(p.roots)}.`, run: Z => { base(Z); Z.work(rootsH(p.roots)); p.roots.forEach(r => Z.dot(r, 0, 'pt-inv')); Z.point(p.roots[1], 0); } });
+    return { beats, check: { q: 'What are the solutions?', again: beats.length - 1, options: opts3(rootsH(p.roots), [
+      [rootsH(p.roots.map(r => -r)), 'Flip each sign: x − 3 = 0 means x = 3.'],
+      ...(p.facs ? [[rootsH(p.facs.map(f => f[1])), 'Divide by the number in front of x.']] : [[rootsH([p.roots[1]]), 'x = 0 is an answer too: the x you pulled out can be 0.']]),
+      [rootsH([p.roots[0]]), 'Each factor gives an answer.']]) } };
+  },
+  regen(p) {
+    for (let t = 0; t < 4000; t++) {
+      if (p.kind === 'monic') {
+        const r1 = nz(-12, 12), r2 = nz(-12, 12), b = -(r1 + r2), c = r1 * r2;
+        if (r1 === r2 || b === 0) continue;
+        if (!p.moved) return zpMake(std3(1, b, c), []);
+        const t1 = nz(-6, 6), u = randInt(-9, 9); if (b + t1 === 0) continue;
+        return zpMake([[2, 1], [1, b + t1], [0, c + u]], [[1, t1], [0, u]]);
+      }
+      if (p.kind === 'gcf') {
+        const g = randInt(2, 5), r1 = nz(-9, 9), r2 = nz(-9, 9), b = -(r1 + r2), c = r1 * r2;
+        if (r1 === r2 || b === 0) continue;
+        return zpMake([[2, g], [1, g * b]], [[0, -g * c]]);
+      }
+      if (p.kind === 'gcfx') {
+        const g = randInt(2, 6), a = randInt(2, 7), b = nz(-11, 11);
+        if (u3gcd(a, b) !== 1) continue;
+        return zpMake([[2, g * a], [1, g * b]], []);
+      }
+      const d1 = randInt(1, 7), d2 = randInt(1, 3), n1 = nz(-7, 7), n2 = nz(-7, 7);
+      const A = d1 * d2, B = -(d1 * n2 + d2 * n1), C = n1 * n2;
+      if (A < 2 || B === 0 || u3gcd(d1, n1) !== 1 || u3gcd(d2, n2) !== 1 || u3gcd(u3gcd(A, B), C) !== 1 || near(n1 / d1, n2 / d2)) continue;
+      return p.moved ? zpMake([[2, A]], [[0, -C], [1, -B]]) : zpMake(std3(A, B, C), []);
+    }
+    return p;
+  },
+  verify(p) {
+    const f = x => p.L.reduce((s, [d, c]) => s + c * x ** d, 0) - p.R.reduce((s, [d, c]) => s + c * x ** d, 0), errs = [];
+    p.roots.forEach(r => { if (Math.abs(f(r)) > 1e-7) errs.push(`root ${r} fails ${p.E.text}`); });
+    if (near(p.roots[0], p.roots[1])) errs.push('repeated root');
+    return errs;
+  }
+};
+
+/* ---------- adding and subtracting complex numbers ---------- */
+function caddMake(items, num) {
+  const p = { type: 'cadd', num, items };
+  p.html = items.map((t, i) => { const z = cx(t.re, t.im), body = t.paren ? `(${cxH(z)})` : cxH(z); return i === 0 ? (t.s < 0 ? MINUS : '') + body : ` ${t.s < 0 ? MINUS : '+'} ${body}`; }).join('');
+  p.re = items.reduce((s, t) => s + t.s * t.re, 0); p.im = items.reduce((s, t) => s + t.s * t.im, 0);
+  p.ans = cx(p.re, p.im);
+  p.reList = items.filter(t => t.re).map(t => t.s * t.re); p.imList = items.filter(t => t.im).map(t => t.s * t.im);
+  p.flip = items.some(t => t.s < 0 && t.paren);
+  return p;
+}
+const listSum = vs => vs.map((v, i) => i ? ` ${v < 0 ? MINUS : '+'} ${fmt(Math.abs(v))}` : fmt(v)).join('');
+const imSum = vs => vs.map((v, i) => i ? ` ${v < 0 ? MINUS : '+'} ${near(Math.abs(v), 1) ? '' : fmt(Math.abs(v))}<i>i</i>` : `${v < 0 ? MINUS : ''}${near(Math.abs(v), 1) ? '' : fmt(Math.abs(v))}<i>i</i>`).join('');
+PT.cadd = {
+  introEq: '<i>a</i> + <i>bi</i>',
+  intro: () => ({ beats: [
+    { say: 'i is the square root of −1.', run: Z => Z.work(`<i>i</i> = ${radH(MINUS + '1')} &nbsp;&nbsp; <i>i</i><sup>2</sup> = −1`) },
+    { say: 'A complex number has a real part and an i part.', run: Z => { Z.work('3 + 2<i>i</i>'); Z.dot(3, 2); Z.label(3, 2, '3 + 2i', 'glabel', 'start'); } },
+    { say: 'Real goes left and right. i goes up and down.', run: Z => { Z.dot(3, 2); Z.label(3, 2, '3 + 2i', 'glabel', 'start'); Z.label(9.6, .4, 'real', 'glabel parent u3small', 'end'); Z.label(.3, 9.4, 'imaginary', 'glabel parent u3small', 'start'); } },
+    { say: 'To add, add real to real and i to i.', run: Z => Z.work('(3 + 2<i>i</i>) + (1 + 4<i>i</i>) = 4 + 6<i>i</i>') }
+  ], check: { q: '(2 + 5i) + (1 − 3i) = ?', again: 3, options: opts3('3 + 2<i>i</i>', [['3 + 8<i>i</i>', '5i + (−3i) is 2i.'], ['10<i>i</i>', 'Real parts and i parts stay separate.'], ['1 + 2<i>i</i>', '2 + 1 is 3.']]) } }),
+  draw(g, p) { g.reset(); },
+  steps(H, add) {
+    const p = H.p;
+    add('group', next => ask(H.ctx, {
+      title: 'Real parts, then i parts',
+      lede: H.say([...(p.flip ? ['A minus in front of brackets flips every sign inside.'] : []), `Real parts: ${listSum(p.reList)}. i parts: ${imSum(p.imList).replace(/<[^>]+>/g, '')}.`], 'Add the real parts, then the i parts.'),
+      body: [big3(p.html)], layout: ml('real parts:', 0, '&nbsp;&nbsp; <i>i</i> parts:', 1, '<i>i</i>'),
+      fields: [nf('re', p.re, v => p.flip && near(v, p.items.reduce((s, t) => s + (t.paren ? 1 : t.s) * t.re, 0)) ? 'The minus in front of the brackets flips the sign of the real number inside too.' : `Add the real numbers with their signs: ${listSum(p.reList)}.`, 'real part'),
+        nf('im', p.im, v => p.flip && near(v, p.items.reduce((s, t) => s + (t.paren ? 1 : t.s) * t.im, 0)) ? 'The minus in front of the brackets flips the sign of the i part too.' : 'Add the i numbers with their signs.', 'i part')],
+      hints: H.help([() => `Real: ${listSum(p.reList)} = ${fmt(p.re)}`]),
+      work: () => [`real ${fmt(p.re)}, imaginary ${fmt(p.im)}<i>i</i>`], xp: 10, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Write it as a + bi',
+      lede: H.say(['Real part first, then the i part.'], 'Simplify. Type it like 13 − i.'),
+      body: [big3(p.html)], fields: [{ key: 'z', kind: 'cplx', label: '=', ans: p.ans, why: z => near(z.re, p.re) ? 'The real part is right. Check the i part.' : near(z.im, p.im) ? 'The i part is right. Check the real part.' : 'Add real to real, i to i.' }],
+      work: () => [`= ${cxH(p.ans)}`], xp: 12, onDone: next
+    }));
+  },
+  scene(p) {
+    const beats = [];
+    if (p.flip) beats.push({ say: 'The minus in front of the brackets flips both signs inside.', run: Z => Z.work(p.items.map((t, i) => (t.paren && t.s < 0 ? `${MINUS} ${fmt(t.re)} ${t.im > 0 ? MINUS : '+'} ${cxH(cx(0, Math.abs(t.im)))}` : (i ? (t.s < 0 ? `${MINUS} ` : '+ ') : '') + cxH(cx(t.re, t.im)).replace(/^/, ''))).join(' ')) });
+    beats.push({ say: `Real parts: ${listSum(p.reList)} = ${signed(p.re)}.`, run: Z => Z.work(`${listSum(p.reList)} = ${hiW(fmt(p.re))}`) },
+      { say: `i parts: ${imSum(p.imList).replace(/<[^>]+>/g, '')} = ${cxT(cx(0, p.im)) || '0'}.`, run: Z => Z.work(`${imSum(p.imList)} = ${hiW(cxH(cx(0, p.im)))}`) },
+      { say: `Answer: ${cxT(p.ans)}.`, run: Z => { Z.work(`= ${cxH(p.ans)}`); if (Math.abs(p.re) <= 10 && Math.abs(p.im) <= 10) { Z.dot(p.re, p.im); Z.label(p.re, p.im, cxT(p.ans), 'glabel', 'start'); } } });
+    return { beats, check: { q: `${p.html.replace(/<[^>]+>/g, '')} = ?`, again: 0, options: opts3(cxH(p.ans), [
+      [cxH(cx(p.re, -p.im)), 'Check the sign of the i part.'], [cxH(cx(p.items.reduce((s, t) => s + (t.paren ? 1 : t.s) * t.re, 0), p.items.reduce((s, t) => s + (t.paren ? 1 : t.s) * t.im, 0))), 'The minus flips every sign inside the brackets.'], [cxH(cx(-p.re, p.im)), 'Check the sign of the real part.'], [cxH(cx(p.re + 1, p.im)), 'Recheck the real parts.']]) } };
+  },
+  regen(p) {
+    const r = () => nz(-9, 9);
+    for (let t = 0; t < 500; t++) {
+      let items;
+      if (p.items.length === 2 && p.items[1].s > 0) items = [{ s: 1, re: r(), im: r(), paren: true }, { s: 1, re: r(), im: r(), paren: true }];
+      else if (p.items.length === 2) items = [{ s: 1, re: r(), im: r(), paren: true }, { s: -1, re: r(), im: r(), paren: true }];
+      else items = [{ s: 1, re: randInt(5, 20), im: 0, paren: false }, { s: -1, re: randInt(1, 9), im: r(), paren: true }, { s: 1, re: 0, im: r(), paren: false }];
+      const q = caddMake(items);
+      if (q.re !== 0 && q.im !== 0) return q;
+    }
+    return p;
+  },
+  verify(p) {
+    let z = cx(0, 0); p.items.forEach(t => (z = cAdd(z, cx(t.s * t.re, t.s * t.im))));
+    return near(z.re, p.ans.re) && near(z.im, p.ans.im) ? [] : ['complex sum'];
+  }
+};
+
+/* ---------- multiplying complex numbers ---------- */
+function cmulMake(z1, z2, sq, num) {
+  const p = { type: 'cmul', num, z1, z2, sq };
+  p.html = sq ? `(${cxH(z1)})<sup>2</sup>` : `(${cxH(z1)})(${cxH(z2)})`;
+  p.F = z1.re * z2.re; p.O = z1.re * z2.im; p.I = z1.im * z2.re; p.L = z1.im * z2.im;
+  p.ans = cMul(z1, z2);
+  return p;
+}
+PT.cmul = {
+  introEq: '<i>i</i><sup>2</sup> = −1',
+  intro: () => ({ beats: [
+    { say: 'Multiply complex numbers like any two brackets: FOIL.', run: Z => Z.work('(<i>a</i> + <i>bi</i>)(<i>c</i> + <i>di</i>)') },
+    { say: 'First, Outer, Inner, Last.', run: Z => Z.work('<i>ac</i> + <i>adi</i> + <i>bci</i> + <i>bdi</i><sup>2</sup>') },
+    { say: 'Then the key move: i² is −1.', run: Z => Z.work(`<i>i</i><sup>2</sup> = ${hiW('−1')}`) },
+    { say: 'So the i² term becomes a plain number. Combine.', run: Z => Z.work('<i>ac</i> − <i>bd</i> + (<i>ad</i> + <i>bc</i>)<i>i</i>') }
+  ], check: { q: 'What is i²?', again: 2, keep: true, options: [{ html: '−1', ok: true }, { html: '1', why: 'i is √−1, so i² is −1.' }, { html: '<i>i</i>', why: 'i² is a real number: −1.' }, { html: '−<i>i</i>', why: 'That’s i³.' }] } }),
+  draw(g) { g.reset(); },
+  steps(H, add) {
+    const p = H.p, z1 = p.z1, z2 = p.z2;
+    add('FOIL', next => ask(H.ctx, {
+      title: 'FOIL',
+      lede: H.say([p.sq ? `Squared means times itself: (${cxT(z1)})(${cxT(z1)}).` : 'Multiply every part by every part.', 'Type negatives in the boxes.'], 'FOIL it out. Type negatives in the boxes.'),
+      body: [big3(p.html)], layout: ml('', 0, '+', 1, '<i>i</i> +', 2, '<i>i</i> +', 3, '<i>i</i><sup>2</sup>'),
+      fields: [nf('F', p.F, () => `First: ${fmt(z1.re)} × ${fmtP(z2.re)}.`, 'first'), nf('O', p.O, () => `Outer: ${fmt(z1.re)} × ${fmtP(z2.im)}.`, 'outer'), nf('I', p.I, () => `Inner: ${fmt(z1.im)} × ${fmtP(z2.re)}.`, 'inner'), nf('L', p.L, () => `Last: ${fmt(z1.im)} × ${fmtP(z2.im)}.`, 'last')],
+      hints: H.help([() => `First: ${fmt(p.F)}. Last: ${fmt(p.L)}i².`]),
+      work: () => [`${fmt(p.F)} ${plus(p.O)}<i>i</i> ${plus(p.I)}<i>i</i> ${plus(p.L)}<i>i</i><sup>2</sup>`], xp: 12, onDone: next
+    }));
+    add('i squared', next => ask(H.ctx, {
+      title: 'Use i² = −1',
+      lede: H.say([`i² is −1, so ${fmt(p.L)}i² is ${fmt(p.L)} × (−1).`], `Rewrite ${fmt(p.L)}i².`),
+      layout: ml(`${fmt(p.L)}<i>i</i><sup>2</sup> =`, 0), fields: [nf('L2', -p.L, v => near(v, p.L) ? 'i² is −1, so the sign flips.' : `${fmt(p.L)} × (−1).`, 'last term')],
+      work: () => [`${fmt(p.L)}<i>i</i><sup>2</sup> = ${fmt(-p.L)}`], xp: 8, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Combine',
+      lede: H.say([`Real: ${fmt(p.F)} ${plus(-p.L)}. i parts: ${fmt(p.O)} ${plus(p.I)}.`], 'Combine. Type it like 13 − 26i.'),
+      body: [big3(p.html)], fields: [{ key: 'z', kind: 'cplx', label: '=', ans: p.ans, why: z => near(z.re, p.F + p.L) ? 'Remember i² is −1: the last term subtracts.' : near(z.re, p.ans.re) ? 'Real part is right. Add the two i terms.' : 'Real: first + (last × −1). i: outer + inner.' }],
+      work: () => [`= ${cxH(p.ans)}`], xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    const z1 = p.z1, z2 = p.z2, foil = `${fmt(p.F)} ${plus(p.O)}<i>i</i> ${plus(p.I)}<i>i</i> ${plus(p.L)}<i>i</i><sup>2</sup>`;
+    return { beats: [
+      ...(p.sq ? [{ say: 'Squared means times itself.', run: Z => Z.work(`(${cxH(z1)})(${cxH(z1)})`) }] : []),
+      { say: `First: ${fmt(z1.re)} × ${signed(z2.re)} = ${signed(p.F)}.`, run: Z => Z.work(hiW(fmt(p.F))) },
+      { say: `Outer and inner: ${signed(p.O)}i and ${signed(p.I)}i.`, run: Z => Z.work(`${fmt(p.F)} ${hiW(`${plus(p.O)}<i>i</i> ${plus(p.I)}<i>i</i>`)}`) },
+      { say: `Last: ${signed(z1.im)}i × ${signed(z2.im)}i = ${signed(p.L)}i².`, run: Z => Z.work(foil) },
+      { say: `i² is −1, so that’s ${signed(-p.L)}.`, run: Z => Z.work(`${fmt(p.F)} ${plus(p.O)}<i>i</i> ${plus(p.I)}<i>i</i> ${hiW(plus(-p.L))}`) },
+      { say: `Combine: ${cxT(p.ans)}.`, run: Z => Z.work(`= ${cxH(p.ans)}`) }
+    ], check: { q: `${p.sq ? `(${cxT(p.z1)})²` : `(${cxT(p.z1)})(${cxT(p.z2)})`} = ?`, again: 3, options: opts3(cxH(p.ans), [
+      [cxH(cx(p.F + p.L, p.O + p.I)), 'i² is −1, so the last term subtracts.'], [cxH(cx(p.F - p.L, p.O - p.I)), 'Add the outer and inner i terms.'], [cxH(cx(z1.re * z2.re, z1.im * z2.im)), 'Multiply every part by every part, not just matching ones.']]) } };
+  },
+  regen(p) {
+    const r = () => nz(-8, 8);
+    const z1 = cx(r(), r());
+    return p.sq ? cmulMake(z1, z1, true) : cmulMake(z1, cx(r(), r()), false);
+  },
+  verify(p) {
+    const re = p.z1.re * p.z2.re - p.z1.im * p.z2.im, im = p.z1.re * p.z2.im + p.z1.im * p.z2.re;
+    return near(re, p.ans.re) && near(im, p.ans.im) && near(p.F - p.L, re) ? [] : ['complex product'];
+  }
+};
+
+/* ---------- powers of i ---------- */
+const IPOW = ['1', '<i>i</i>', '−1', '−<i>i</i>'], IPOWT = ['1', 'i', '−1', '−i'];
+function ipowMake(n, num) { return { type: 'ipow', num, n, rem: n % 4, html: `<i>i</i><sup>${n}</sup>` }; }
+const ipowCycle = (Z, upto = 4) => [[5, 0, 'i⁰ = 1'], [0, 5, 'i¹ = i'], [-5, 0, 'i² = −1'], [0, -5, 'i³ = −i']].slice(0, upto).forEach(([x, y, t]) => { Z.dot(x, y); Z.label(x, y, t, 'glabel', x < 0 ? 'end' : 'start'); });
+PT.ipow = {
+  draw(g) { g.reset(); },
+  steps(H, add) {
+    const p = H.p;
+    add('remainder', next => ask(H.ctx, {
+      title: 'Divide the power by 4',
+      lede: H.say(['Powers of i repeat every 4: i, −1, −i, 1.', `So only the remainder of ${p.n} ÷ 4 matters.`], `Remainder of ${p.n} ÷ 4?`),
+      body: [big3(p.html)], layout: ml(`${p.n} ÷ 4 leaves a remainder of`, 0),
+      fields: [nf('r', p.rem, () => `${p.n} = 4 × ${Math.floor(p.n / 4)} + ${p.rem}.`, 'remainder')],
+      hints: H.help([() => `4 × ${Math.floor(p.n / 4)} = ${4 * Math.floor(p.n / 4)}.`]), work: () => [`${p.n} = 4 × ${Math.floor(p.n / 4)} + ${p.rem}`], xp: 10, onDone: next
+    }));
+    add('answer', next => choose(H.ctx, {
+      title: `So i<sup>${p.n}</sup> = i<sup>${p.rem}</sup>`,
+      lede: H.say(['i⁰ = 1, i¹ = i, i² = −1, i³ = −i.'], `Simplify i<sup>${p.n}</sup>.`), cols: 4, keep: true,
+      options: IPOW.map((h, k) => ({ html: h, ok: k === p.rem, why: `Remainder ${p.rem} means i<sup>${p.rem}</sup> = ${IPOW[p.rem]}.` })),
+      work: () => [`<i>i</i><sup>${p.n}</sup> = <i>i</i><sup>${p.rem}</sup> = ${IPOW[p.rem]}`], xp: 10, onDone: next
+    }));
+  },
+  scene(p) {
+    return { beats: [
+      { say: 'Each power of i turns a quarter turn.', run: Z => ipowCycle(Z) },
+      { say: 'i, −1, −i, 1, and then it repeats. Every 4.', run: Z => ipowCycle(Z) },
+      { say: `${p.n} ÷ 4 = ${Math.floor(p.n / 4)}, remainder ${p.rem}.`, run: Z => { ipowCycle(Z); Z.work(`${p.n} = 4 × ${Math.floor(p.n / 4)} + ${hiW(p.rem)}`); } },
+      { say: `So i^${p.n} is the same as i^${p.rem}: ${IPOWT[p.rem]}.`, run: Z => { ipowCycle(Z); const P2 = [[5, 0], [0, 5], [-5, 0], [0, -5]][p.rem]; Z.point(P2[0], P2[1]); Z.work(`<i>i</i><sup>${p.n}</sup> = ${IPOW[p.rem]}`); } }
+    ], check: { q: `i<sup>${p.n}</sup> = ?`, again: 2, keep: true, options: IPOW.map((h, k) => ({ html: h, ok: k === p.rem, why: `${p.n} ÷ 4 leaves ${p.rem}.` })) } };
+  },
+  regen() { return ipowMake(randInt(21, 199)); },
+  verify(p) { let z = cx(1, 0); for (let k = 0; k < p.n; k++) z = cMul(z, cx(0, 1)); const want = [cx(1, 0), cx(0, 1), cx(-1, 0), cx(0, -1)][p.rem]; return near(z.re, want.re) && near(z.im, want.im) ? [] : ['i power']; }
+};
+
+/* ---------- solving with square roots ---------- */
+/* templates: 1: a x² + c = d   2: d = c − a x²   3: a(x − h)² + c = d   4: a x² + c = b x² + d   5: (x² + c)/k = d */
+function srMake(o, num) {
+  const p = Object.assign({ type: 'sroot', num, h: 0 }, o);
+  const { t, a, c, d } = p;
+  p.v = t === 1 || t === 3 ? (d - c) / a : t === 2 ? (c - d) / a : t === 4 ? (d - c) / (a - p.b) : p.k * d - c;
+  const f = fracParts(p.v), num0 = f.d === 1 ? f.w : f.p, den = f.d, [s, m] = simpRoot(num0 * den);
+  p.imag = p.v < 0; p.rk = s / den; p.m = m;
+  p.roots = p.imag ? [] : [p.h - p.rk * Math.sqrt(m), p.h + p.rk * Math.sqrt(m)];
+  const X2 = '<i>x</i><sup>2</sup>', sq = t === 3 ? `(${pBinom(p.h)})<sup>2</sup>` : X2;
+  p.html = t === 1 ? `${sideH([[2, a], [0, c]])} = ${fmt(d)}` : t === 2 ? `${fmt(d)} = ${sideH([[0, c], [2, -a]])}`
+    : t === 3 ? `${fmtHTML(a)}${sq} ${plus(c)} = ${fmt(d)}` : t === 4 ? `${sideH([[2, a], [0, c]])} = ${sideH([[2, p.b], [0, d]])}` : `${frH(sideH([[2, 1], [0, c]]), p.k)} = ${fmt(d)}`;
+  p.sq = sq; p.sqT = t === 3 ? `(${xMinus(p.h)})²` : 'x²';
+  /* the moves that get the square alone, as [sentence, work line] */
+  const vH = fmtHTML(p.v);
+  p.iso = t === 1 ? [[`${c > 0 ? 'Subtract' : 'Add'} ${fmt(Math.abs(c))} on both sides.`, `${fmtHTML(a)}${X2} = ${fmt(d - c)}`], [`Divide both sides by ${fmt(a)}.`, `${X2} = ${vH}`]]
+    : t === 2 ? [[`${c > 0 ? 'Subtract' : 'Add'} ${fmt(Math.abs(c))} on both sides.`, `${fmt(d - c)} = ${MINUS}${fmtHTML(a)}${X2}`], [`Divide both sides by ${signed(-a)}.`, `${X2} = ${vH}`]]
+    : t === 3 ? [[`${c > 0 ? 'Subtract' : 'Add'} ${fmt(Math.abs(c))} on both sides.`, `${fmtHTML(a)}${sq} = ${fmt(d - c)}`], [`Divide both sides by ${signed(a)}.`, `${sq} = ${vH}`]]
+    : t === 4 ? [[`Get the x² terms together: ${p.b > 0 ? 'subtract' : 'add'} ${fmt(Math.abs(p.b))}x² on both sides.`, `${sideH([[2, a - p.b], [0, c]])} = ${fmt(d)}`], [`${c > 0 ? 'Subtract' : 'Add'} ${fmt(Math.abs(c))} on both sides.`, `${fmtHTML(a - p.b)}${X2} = ${fmt(d - c)}`], [`Divide by ${signed(a - p.b)}.`, `${X2} = ${vH}`]]
+    : [[`Multiply both sides by ${p.k}.`, `${sideH([[2, 1], [0, c]])} = ${fmt(p.k * d)}`], [`${c > 0 ? 'Subtract' : 'Add'} ${fmt(Math.abs(c))} on both sides.`, `${X2} = ${vH}`]];
+  p.fn = t === 3 ? x => a * (x - p.h) ** 2 + c - d : t === 2 ? x => d - (c - a * x * x) : t === 4 ? x => (a - p.b) * x * x + c - d : t === 5 ? x => (x * x + c) / p.k - d : x => a * x * x + c - d;
+  const rh = `${near(p.rk, 1) && p.m !== 1 ? '' : fmtHTML(p.rk)}${p.imag ? '<i>i</i>' : ''}${p.m === 1 ? '' : radH(p.m)}`;
+  p.ansH = `<i>x</i> = ${p.h ? fmt(p.h) + ' ' : ''}± ${rh}`;
+  p.rootT = `${near(p.rk, 1) && p.m !== 1 ? '' : fmtR(p.rk)}${p.imag ? 'i' : ''}${p.m === 1 ? '' : '√' + p.m}`;
+  p.ansT = `x = ${p.h ? fmt(p.h) + ' ' : ''}± ${p.rootT}`;
+  return p;
+}
+PT.sroot = {
+  introEq: '<i>x</i><sup>2</sup> = <i>v</i> &nbsp;→&nbsp; <i>x</i> = ±√<i>v</i>',
+  intro: () => ({ beats: [
+    { say: 'When there’s no x term, get the square alone.', run: Z => Z.work('<i>x</i><sup>2</sup> = 9') },
+    { say: 'Then square-root both sides. Always write ±.', run: Z => Z.work('<i>x</i> = ±3') },
+    { say: 'Both 3 and −3 square to 9.', run: async Z => { await Z.curve('d', x => (x * x - 9) / 2); Z.dot(-3, 0, 'pt-inv'); Z.dot(3, 0, 'pt-inv'); } },
+    { say: 'If the square equals a negative, the answers use i.', run: Z => Z.work(`<i>x</i><sup>2</sup> = −4 &nbsp;→&nbsp; <i>x</i> = ±2<i>i</i>`) }
+  ], check: { q: 'x² = −9. Solve.', again: 3, options: opts3('<i>x</i> = ±3<i>i</i>', [['<i>x</i> = ±3', '(±3)² is +9, not −9. A negative needs i.'], ['<i>x</i> = −3', 'Square roots of negatives use i, and you need ±.'], ['No solution', 'There are two imaginary solutions: ±3i.']]) } }),
+  draw(g, p) { g.reset(); const F = fitAny(p.fn, p.h - 4, p.h + 4); g.setFn('pq', F.fn, 'curve-main'); },
+  steps(H, add) {
+    const p = H.p;
+    add('isolate', next => ask(H.ctx, {
+      title: `Get ${p.sqT} alone`,
+      lede: H.say(p.iso.map(s => s[0]), `Isolate ${p.sqT}. Fractions are fine.`),
+      body: [big3(p.html)], layout: ml(`${p.sq} =`, 0),
+      fields: [nf('v', p.v, v => near(v, -p.v) ? 'Check the sign. Dividing by a negative flips it.' : 'Undo the plus or minus first, then the multiplying.', 'value', { test: fmtR(p.v).replace(MINUS, '-') })],
+      hints: H.help([() => p.iso.map(s => s[0]).join(' ')]),
+      work: () => p.iso.map(s => s[1]), xp: 12, onDone: next
+    }));
+    const flds = [], lay = ['<i>x</i> ='];
+    if (p.h) { lay.push(flds.length, '±'); flds.push(nf('h', p.h, v => near(v, -p.h) ? `Move the ${fmt(-p.h)} across: its sign flips.` : 'The number you add back after the root.', 'number before plus or minus')); }
+    else lay.push('±');
+    lay.push(flds.length, p.imag ? (p.m === 1 ? '<i>i</i>' : '<i>i</i>√') : (p.m === 1 ? '' : '√'));
+    flds.push(nf('k', p.rk, () => `√${fmtR(Math.abs(p.v))} simplifies to ${p.rootT.replace('i', '')}.`, 'number in front', { test: fmtR(p.rk) }));
+    if (p.m !== 1) { lay.push(flds.length); flds.push(nf('m', p.m, v => Number.isInteger(v) && v > 1 && simpRoot(v)[0] > 1 ? `${v} still has a perfect square inside.` : 'What’s left inside after pulling out the perfect square.', 'number under the root')); }
+    add('square root', next => ask(H.ctx, {
+      title: 'Square-root both sides',
+      lede: H.say([`${p.sqT} = ${fmtR(p.v)}. Square-root both sides, with ±.`, ...(p.imag ? ['It’s negative, so the answer uses i.'] : []), 'Simplify the root. Type 1 if there’s no number in front.'], 'Solve. Simplify the root. Type 1 if there’s no number in front.'),
+      body: [big3(`${p.sq} = ${fmtHTML(p.v)}`)], layout: ml(...lay), fields: flds,
+      hints: H.help([() => p.ansT]),
+      work: () => [p.ansH], after: async () => u3Roots(H.ctx.graph, p.roots), success: p.imag ? 'Imaginary: the graph never crosses.' : '', xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    const F = fitAny(p.fn, p.h - 4, p.h + 4), base = Z => Z.curve('pq', F.fn);
+    const f = fracParts(Math.abs(p.v)), num0 = f.d === 1 ? f.w : f.p;
+    return { beats: [
+      ...p.iso.map(([s, w]) => ({ say: s, run: Z => { base(Z); Z.work(w); } })),
+      { say: 'Square-root both sides. Write ±.', run: Z => { base(Z); Z.work(`${p.t === 3 ? pBinom(p.h) : '<i>x</i>'} = ±${radH(fmtHTML(p.v))}`); } },
+      ...(p.imag ? [{ say: 'A negative under the root: pull out i.', run: Z => { base(Z); Z.work(`${radH(fmtHTML(p.v))} = <i>i</i>${radH(fmtHTML(-p.v))}`); } }] : []),
+      ...(f.d > 1 ? [{ say: `Root the top and bottom: √${num0} over √${f.d}.`, run: Z => { base(Z); Z.work(`${radH(fmtHTML(Math.abs(p.v)))} = ${frH(radH(num0), radH(f.d))}`); } }] : []),
+      { say: `Simplify: ${p.rootT}.`, run: Z => { base(Z); Z.work(p.ansH); } },
+      ...(p.h ? [{ say: `Move the ${signed(-p.h)} across. ${p.ansT}.`, run: Z => { base(Z); Z.work(p.ansH); } }] : []),
+      { say: p.imag ? 'Imaginary answers. That’s why it never crosses.' : 'Right where the graph crosses.', run: Z => { base(Z); p.roots.forEach(r => { if (Math.abs(r) <= 10) Z.dot(r, 0, 'pt-inv'); }); Z.work(p.ansH); } }
+    ], check: { q: 'The solutions are…', again: 0, options: opts3(p.ansH, [
+      [p.ansH.replace('<i>i</i>', '').replace('± ', p.imag ? '± ' : '± <i>i</i>'), p.imag ? 'It equals a negative, so it needs i.' : 'It’s positive, so no i.'],
+      [p.ansH.replace('± ', ''), 'Square roots give two answers: ±.'],
+      ...(p.h ? [[p.ansH.replace(fmt(p.h), fmt(-p.h)), 'Moving it across flips the sign.']] : [[`<i>x</i> = ± ${fmtHTML(Math.abs(p.v))}`, 'Take the square root, not the number itself.']])]) } };
+  },
+  regen(p) {
+    const R = (lo, hi) => randInt(lo, hi);
+    for (let t = 0; t < 4000; t++) {
+      if (p.t === 1 && p.v < 0 && !Number.isInteger(p.v)) { const a = pick([4, 9, 16, 25]), n = pick([1, 1, 4, 9]), c = R(1, 9), d = c - n; if (a === n) continue; return srMake({ t: 1, a, c, d }); }
+      if (p.t === 1) { const a = -R(2, 5), v = -pick([2, 3, 5, 6, 7, 8, 12]), c = R(-9, 15), d = c + a * v; return srMake({ t: 1, a, c, d }); }
+      if (p.t === 2) { const q = pick([2, 4, 8]), n = pick([1, 3, 5, 7].filter(x => u3gcd(x, q) === 1)), v = pick([8, 12, 18, 20, 24, 27, 32, 40, 48, 56, 72].filter(x => x % q === 0)); if (!v) continue; const a = n / q, c = R(-9, 12), d = c - a * v; if (!Number.isInteger(d)) continue; return srMake({ t: 2, a, c, d }); }
+      if (p.t === 3) { const a = pick([-2, -3, -4, 2, 3]), h = nz(-9, 9), v = pick([-125, -50, -45, -27, -20, -18, 12, 20, 45, 50]), c = nz(-20, 20); return srMake({ t: 3, a, h, c, d: a * v + c }); }
+      if (p.t === 4) { const a = nz(-4, 4), b = nz(-3, 3), v = pick([8, 12, 18, 20, 27, 32, 45, 50]); if (a === b) continue; const c = R(-30, 30), d = c + (a - b) * v; return srMake({ t: 4, a, b, c, d }); }
+      { const k = R(2, 6), v = pick([8, 12, 18, 20, 27, 32, 45, 50, 72]), d = R(3, 20), c = k * d - v; if (c === 0) continue; return srMake({ t: 5, k, c, d }); }
+    }
+    return p;
+  },
+  verify(p) {
+    const errs = [], s = p.rk * Math.sqrt(p.m);
+    if (p.imag) { /* a(x−h)² … with x = h ± s·i: the square is −s², which must equal v */ if (!near(-s * s, p.v)) errs.push('imag root'); }
+    else { [p.h - s, p.h + s].forEach(r => { if (Math.abs(p.fn(r)) > 1e-6) errs.push(`root ${r} fails ${p.html}`); }); }
+    if (p.m > 1 && simpRoot(p.m)[0] !== 1) errs.push('not simplified');
+    if (Math.abs(p.fn(p.h) - (p.t === 2 ? -(p.c - p.d) : p.t === 5 ? (p.c / p.k - p.d) : p.c - p.d)) > 1e-6 && p.t !== 4) errs.push('fn check');
+    return errs;
+  }
+};
+
+/* ======================= Unit 4: polynomials ======================= */
+/* ---------- degree and standard form ---------- */
+function degMake(terms, num) {
+  const p = { type: 'deg', num, terms, poly: terms.reduce((a, [d, c]) => a.add(PL({ [d]: c })), PL({})) };
+  p.html = `<i>f</i>(<i>x</i>) = ${sideH(terms)}`.replace(/<sup>2<\/sup>/g, '<sup>2</sup>');
+  p.html = `<i>f</i>(<i>x</i>) = ${terms.map(([d, c], i) => { const a = Math.abs(c), s = i === 0 ? (c < 0 ? MINUS : '') : c < 0 ? ` ${MINUS} ` : ' + '; return s + (near(a, 1) && d ? '' : fmt(a)) + (d ? `<i>x</i>${d > 1 ? `<sup>${d}</sup>` : ''}` : ''); }).join('')}`;
+  p.deg = p.poly.deg();
+  return p;
+}
+PT.deg = {
+  introEq: '8<i>x</i><sup>4</sup> − 7<i>x</i><sup>3</sup> + 4<i>x</i>',
+  intro: () => ({ beats: [
+    { say: 'A polynomial is terms added together.', run: Z => Z.work('8<i>x</i><sup>4</sup> − 7<i>x</i><sup>3</sup> + 4<i>x</i>') },
+    { say: 'Standard form: highest power first, going down.', run: Z => Z.work(`${hiW('8<i>x</i><sup>4</sup>')} − 7<i>x</i><sup>3</sup> + 4<i>x</i>`) },
+    { say: 'The degree is the highest power.', run: Z => Z.work('degree 4') },
+    { say: 'Like terms have the same power. Only those combine.', run: Z => Z.work('3<i>x</i><sup>2</sup> + 5<i>x</i><sup>2</sup> = 8<i>x</i><sup>2</sup>') }
+  ], check: { q: 'What is the degree of 2x³ − 9x⁵ + x?', again: 2, keep: true, options: [{ html: '5', ok: true }, { html: '3', why: 'It’s the highest power anywhere, not the first one written.' }, { html: '9', why: 'Degree is a power, not a coefficient.' }, { html: '1', why: 'Look for the highest power.' }] } }),
+  draw(g, p) { drawFn(g, x => p.poly.at(x), true, -3, 3); },
+  steps(H, add) {
+    const p = H.p, std = `<i>f</i>(<i>x</i>) = ${ph(p.poly)}`, asc = `<i>f</i>(<i>x</i>) = ${p.poly.terms().reverse().map(([d, c], i) => { const a = Math.abs(c), s = i === 0 ? (c < 0 ? MINUS : '') : c < 0 ? ` ${MINUS} ` : ' + '; return s + (near(a, 1) && d ? '' : fmt(a)) + (d ? `<i>x</i>${d > 1 ? `<sup>${d}</sup>` : ''}` : ''); }).join('')}`;
+    add('standard form', next => choose(H.ctx, {
+      title: 'Standard form', lede: H.say(['Write the terms from the highest power down.'], 'Which is standard form?'), body: [big3(p.html)], cols: 1,
+      options: opts3(std, [[asc, 'That’s lowest first. Standard form starts with the highest power.'], [p.html, 'That’s how it was given. Reorder by power, highest first.'], [`<i>f</i>(<i>x</i>) = ${ph(p.poly.neg())}`, 'Keep each term’s sign.']]),
+      work: () => [std], xp: 8, onDone: next
+    }));
+    add('degree', next => ask(H.ctx, {
+      title: 'Degree', lede: H.say(['The degree is the highest power of x.'], 'What is the degree?'), body: [big3(std)], layout: ml('degree =', 0),
+      fields: [nf('d', p.deg, v => p.poly.terms().some(([d, c]) => near(v, c)) ? 'Degree is a power, not a coefficient.' : 'Find the biggest exponent.', 'degree')],
+      work: () => [`degree ${p.deg}`], xp: 8, onDone: next
+    }));
+  },
+  scene(p) {
+    const lead = p.poly.terms()[0];
+    return { beats: [
+      { say: 'Find the biggest power of x.', run: Z => Z.work(p.html) },
+      { say: `Put it first: ${ptT(p.poly)}.`, run: Z => Z.work(`<i>f</i>(<i>x</i>) = ${ph(p.poly)}`) },
+      { say: `The highest power is ${lead[0]}, so the degree is ${lead[0]}.`, run: Z => Z.work(`degree ${hiW(lead[0])}`) }
+    ], check: { q: 'What is the degree?', again: 2, options: opts3(String(p.deg), [[fmt(Math.abs(lead[1])), 'That’s a coefficient. Degree is the highest power.'], [String(p.terms[0][0]), 'That’s the first term written, not the highest power.'], [String(p.terms.length), 'That’s how many terms there are.']]) } };
+  },
+  regen() {
+    for (let t = 0; t < 200; t++) {
+      const ds = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 3), terms = shuffle(ds.map(d => [d, nz(-9, 9)]));
+      if (terms[0][0] === Math.max(...ds)) continue;
+      return degMake(terms);
+    }
+  },
+  verify(p) { return p.deg === Math.max(...p.terms.map(t => t[0])) ? [] : ['degree']; }
+};
+/* ---------- adding and subtracting polynomials ---------- */
+function paddMake(A, B, op, num) {
+  const p = { type: 'padd', num, A, B, op, ans: op === '+' ? A.add(B) : A.sub(B) };
+  p.html = `(${ph(A)}) ${op === '+' ? '+' : MINUS} (${ph(B)})`;
+  return p;
+}
+PT.padd = {
+  draw(g, p) { drawFn(g, x => p.ans.at(x), true, -3, 3); },
+  steps(H, add) {
+    const p = H.p;
+    if (p.op === '−') add('flip the signs', next => ask(H.ctx, {
+      title: 'Distribute the minus', lede: H.say(['Subtracting a bracket flips the sign of every term inside it.'], 'Rewrite the second bracket with the minus applied.'),
+      body: [big3(p.html)], fields: [{ key: 'n', kind: 'expr', label: `${MINUS}(${ph(p.B)}) =`, ans: p.B.neg(), why: q => q.eq(p.B) ? 'Flip every sign inside, not just the first.' : 'Every term changes sign.' }],
+      hints: H.help([() => mh(ph(p.B.neg()))]), work: () => [`(${ph(p.A)}) + (${ph(p.B.neg())})`], xp: 10, onDone: next
+    }));
+    add('combine', next => ask(H.ctx, {
+      title: 'Combine like terms', lede: H.say(['Add terms with the same power. Write it in standard form.'], 'Simplify.'),
+      body: [big3(p.op === '−' ? `(${ph(p.A)}) + (${ph(p.B.neg())})` : p.html)],
+      fields: [{ key: 's', kind: 'expr', label: '=', ans: p.ans, why: q => p.op === '−' && q.eq(p.A.add(p.B)) ? 'The minus flips every term in the second bracket.' : 'Add the matching powers: x² with x², x with x, numbers with numbers.' }],
+      hints: H.help([() => `The x² terms give ${mh(ph(PL({ 2: p.ans.c[2] || 0 })))}.`]), work: () => [`= ${ph(p.ans)}`], xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    const B2 = p.op === '−' ? p.B.neg() : p.B, degs = [...new Set([...p.A.terms(), ...B2.terms()].map(t => t[0]))].sort((a, b) => b - a);
+    return { beats: [
+      ...(p.op === '−' ? [{ say: 'The minus flips every sign in the second bracket.', run: Z => Z.work(`(${ph(p.A)}) + (${ph(B2)})`) }] : [{ say: 'Line up the like terms.', run: Z => Z.work(p.html) }]),
+      ...degs.map(d => ({ say: `${d === 0 ? 'Numbers' : d === 1 ? 'x terms' : `x${SUPT[d]} terms`}: ${signed(p.A.c[d] || 0)} and ${signed(B2.c[d] || 0)} make ${signed(p.ans.c[d] || 0)}.`, run: Z => Z.work(`${ph(PL({ [d]: p.A.c[d] || 0 }))} + ${ph(PL({ [d]: B2.c[d] || 0 }))} = ${hiW(ph(PL({ [d]: p.ans.c[d] || 0 })))}`) })),
+      { say: `Answer: ${ptT(p.ans)}.`, run: Z => Z.work(`= ${ph(p.ans)}`) }
+    ], check: { q: 'The answer is…', again: 0, options: opts3(ph(p.ans), [[ph(p.op === '−' ? p.A.add(p.B) : p.A.sub(p.B)), p.op === '−' ? 'The minus flips every term in the second bracket.' : 'It’s adding: keep the signs.'], [ph(p.ans.add(PL({ 0: 2 }))), 'Recheck the numbers.'], [ph(p.ans.add(PL({ 1: -1 }))), 'Recheck the x terms.']]) } };
+  },
+  regen(p) {
+    const q = () => PL({ 2: nz(-9, 9), 1: nz(-9, 9), 0: nz(-9, 9) });
+    const B = p.op === '−' ? PL({ 2: nz(-5, 5), 0: nz(-6, 6) }) : q();
+    return paddMake(q(), B, p.op);
+  },
+  verify(p) { return [-2, 1, 3].every(x => near(p.ans.at(x), p.op === '+' ? p.A.at(x) + p.B.at(x) : p.A.at(x) - p.B.at(x))) ? [] : ['padd']; }
+};
+/* ---------- multiplying polynomials ---------- */
+/* factors: Polys; pow: written as a power (x + 2)³; pre: the first two multiplied first */
+function pmulMake(factors, num, pow) {
+  const p = { type: 'pmul', num, factors, pow, ans: factors.reduce((a, b) => a.mul(b)) };
+  p.html = pow ? `(${ph(factors[0])})<sup>${factors.length}</sup>` : factors.map(f => `(${ph(f)})`).join('');
+  if (factors.length > 2) { p.pre = factors[0].mul(factors[1]); p.left = p.pre; p.right = factors[2]; } else { p.left = factors[0]; p.right = factors[1]; }
+  return p;
+}
+const gridCells = (L, R) => termsOf(L).flatMap(a => termsOf(R).map(b => a.mul(b)));
+PT.pmul = {
+  introEq: '(<i>a</i> + <i>b</i>)(<i>c</i> + <i>d</i>)',
+  intro: () => ({ beats: [
+    { say: 'Every term in one bracket times every term in the other.', run: Z => Z.work('(<i>x</i> + 2)(<i>x</i> + 3)') },
+    { say: 'A grid keeps track: rows times columns.', run: Z => Z.work('<i>x</i>·<i>x</i>, <i>x</i>·3, 2·<i>x</i>, 2·3') },
+    { say: 'Multiply the numbers, add the powers.', run: Z => Z.work('<i>x</i><sup>2</sup> + 3<i>x</i> + 2<i>x</i> + 6') },
+    { say: 'Then combine like terms.', run: Z => Z.work('<i>x</i><sup>2</sup> + 5<i>x</i> + 6') }
+  ], check: { q: '3x · 4x² = ?', again: 2, options: opts3('12<i>x</i><sup>3</sup>', [['12<i>x</i><sup>2</sup>', 'Add the powers: x¹ · x² = x³.'], ['7<i>x</i><sup>3</sup>', 'Multiply the numbers: 3 × 4.'], ['12<i>x</i><sup>2</sup>', 'x · x² is x³.']]) } }),
+  draw(g, p) { drawFn(g, x => p.ans.at(x), true, -3, 3); },
+  steps(H, add) {
+    const p = H.p;
+    if (p.pre) add('first two', next => ask(H.ctx, {
+      title: 'Multiply the first two', lede: H.say([p.pow ? 'Cubed means three copies. Multiply two first.' : 'Do two brackets at a time.'], 'Multiply the first two brackets.'),
+      body: [big3(`(${ph(p.factors[0])})(${ph(p.factors[1])})`)], fields: [{ key: 'pre', kind: 'expr', label: '=', ans: p.pre, why: () => 'Every term times every term, then combine.' }],
+      hints: H.help([() => mh(ph(p.pre))]), work: () => [`(${ph(p.factors[0])})(${ph(p.factors[1])}) = ${ph(p.pre)}`], xp: 12, onDone: next
+    }));
+    const L = termsOf(p.left), R = termsOf(p.right), cells = gridCells(p.left, p.right);
+    add('grid', next => ask(H.ctx, {
+      title: 'Every term times every term', lede: H.say(['Fill the grid: row term × column term.', 'Multiply the numbers. Add the powers.'], 'Fill in every product.'),
+      body: [big3(`(${ph(p.left)})(${ph(p.right)})`)],
+      layout: (f, F) => el('table', { class: 'tt u3grid' }, el('thead', {}, el('tr', {}, el('th', {}, '×'), R.map(r => el('th', { html: ph(r) })))),
+        el('tbody', {}, L.map((l, i) => el('tr', {}, el('th', { html: ph(l) }), R.map((r, j) => el('td', {}, F[i * R.length + j].input)))))),
+      fields: cells.map((c, k) => ({ key: 'g' + k, kind: 'expr', aria: `product ${k + 1}`, ans: c, simplify: false, cls: 'sm', why: q => q.deg() !== c.deg() ? 'Add the powers of x.' : 'Multiply the numbers, keeping signs.' })),
+      hints: H.help([() => `${ph(L[0])} × ${ph(R[0])} = ${ph(cells[0])}`]), work: () => [cells.map(ph).join(' + ').replace(/\+ −/g, '− ')], xp: 14, onDone: next
+    }));
+    add('combine', next => ask(H.ctx, {
+      title: 'Combine like terms', lede: H.say(['Add the terms with matching powers. Standard form.'], 'Write the answer in standard form.'),
+      body: [big3(cells.map(ph).join(' + ').replace(/\+ −/g, '− '))], fields: [{ key: 'ans', kind: 'expr', label: '=', ans: p.ans, why: () => 'Add terms with the same power of x.' }],
+      hints: H.help([() => `The highest term is ${mh(ph(PL({ [p.ans.deg()]: p.ans.c[p.ans.deg()] })))}.`]), work: () => [`= ${ph(p.ans)}`], xp: 16, onDone: next
+    }));
+  },
+  scene(p) {
+    const L = termsOf(p.left), R = termsOf(p.right), cells = gridCells(p.left, p.right), base = sceneFn(x => p.ans.at(x), -3, 3);
+    return { beats: [
+      ...(p.pre ? [{ say: p.pow ? 'Cubed: multiply two copies first.' : 'Two at a time: the first two brackets.', run: Z => { base(Z); Z.work(`(${ph(p.factors[0])})(${ph(p.factors[1])}) = ${ph(p.pre)}`); } }] : []),
+      ...L.map((l, i) => ({ say: `${ptT(l)} times each term: ${R.map(r => ptT(l.mul(r))).join(', ')}.`, run: Z => { base(Z); Z.work(R.map(r => `${ph(l)} · ${ph(r).replace(/^/, '(') + ')'} = ${hiW(ph(l.mul(r)))}`).join('<br>')); } })),
+      { say: 'Now combine like terms.', run: Z => { base(Z); Z.work(cells.map(ph).join(' + ').replace(/\+ −/g, '− ')); } },
+      { say: `Answer: ${ptT(p.ans)}.`, run: Z => { base(Z); Z.work(`= ${ph(p.ans)}`); } }
+    ], check: { q: 'The answer is…', again: L.length + (p.pre ? 1 : 0), options: opts3(ph(p.ans), [
+      [ph(p.ans.add(PL({ [Math.max(0, p.ans.deg() - 1)]: 2 }))), 'Recheck the like terms you combined.'],
+      [ph(termsOf(p.left).map((l, i) => l.mul(termsOf(p.right)[i] || PL({ 0: 1 }))).reduce((a, b) => a.add(b))), 'Every term times every term, not just matching ones.'],
+      [ph(p.ans.neg()), 'Watch the signs.']]) } };
+  },
+  regen(p) {
+    const l = () => lin(randInt(1, 4), nz(-7, 7));
+    if (p.pow) { const f = lin(1, nz(-4, 4)); return pmulMake([f, f, f], undefined, true); }
+    if (p.factors.length === 3) return pmulMake([lin(1, nz(-5, 5)), l(), l()]);
+    if (p.factors[0].deg() === 2) return pmulMake([PL({ 2: 1, 1: nz(-6, 6), 0: nz(-9, 9) }), PL({ 2: 1, 1: nz(-9, 9), 0: nz(-9, 9) })]);
+    return pmulMake([l(), PL({ 2: randInt(1, 5), 1: nz(-8, 8), 0: nz(-9, 9) })]);
+  },
+  verify(p) {
+    const errs = [];
+    [-2, -1, 0.5, 2, 3].forEach(x => { if (!near(p.ans.at(x), p.factors.reduce((s, f) => s * f.at(x), 1))) errs.push('product'); });
+    const cells = gridCells(p.left, p.right).reduce((a, b) => a.add(b));
+    if (!cells.eq(p.ans)) errs.push('grid sum');
+    return errs;
+  }
+};
+/* ---------- a square with two variables, and conjugates ---------- */
+function sq2Make(A, pw, Bc, num) {
+  const p = { type: 'sq2', num, A, pw, Bc };
+  const yT = (c, it) => (near(Math.abs(c), 1) ? '' : fmt(Math.abs(c))) + (it ? '<i>y</i>' : 'y');
+  p.html = `(${fmt(A)}<i>x</i><sup>${pw}</sup> ${Bc < 0 ? MINUS : '+'} ${yT(Bc, true)})<sup>2</sup>`;
+  p.c = [A * A, 2 * A * Bc, Bc * Bc];
+  p.ansH = `${fmt(p.c[0])}<i>x</i><sup>${2 * pw}</sup> ${plus(p.c[1])}<i>x</i><sup>${pw}</sup><i>y</i> ${plus(p.c[2]).replace(/^\+ 1$/, '+ ')}<i>y</i><sup>2</sup>`.replace('+ 1<i>y</i>', '+ <i>y</i>');
+  p.ansT = p.ansH.replace(/<sup>(\d+)<\/sup>/g, (m, d) => SUPT[d] || '^' + d).replace(/<[^>]+>/g, '');
+  return p;
+}
+PT.sq2 = {
+  introEq: '(<i>a</i> − <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>',
+  intro: () => ({ beats: [
+    { say: 'A square is the bracket times itself.', run: Z => Z.work('(<i>a</i> − <i>b</i>)<sup>2</sup> = (<i>a</i> − <i>b</i>)(<i>a</i> − <i>b</i>)') },
+    { say: 'It always comes out as a² − 2ab + b².', run: Z => Z.work('<i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>') },
+    { say: 'Not just a² − b². The middle term matters.', run: Z => Z.work(`${hiW('− 2<i>ab</i>')}`) }
+  ], check: { q: '(a − b)² = ?', again: 1, options: opts3('<i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>', [['<i>a</i><sup>2</sup> − <i>b</i><sup>2</sup>', 'You lose the middle term that way.'], ['<i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>', 'There’s a middle term: −2ab.'], ['<i>a</i><sup>2</sup> − <i>ab</i> + <i>b</i><sup>2</sup>', 'The middle is 2ab: two copies of ab.']]) } }),
+  draw(g) { g.reset(); },
+  steps(H, add) {
+    const p = H.p, aT = `${fmt(p.A)}x${SUPT[p.pw]}`;
+    add('pattern', next => choose(H.ctx, {
+      title: 'Use the pattern', lede: H.say(['(a − b)² = a² − 2ab + b².', `Here a = ${aT} and b = ${Math.abs(p.Bc) === 1 ? '' : Math.abs(p.Bc)}y.`], 'What is the middle term, −2ab?'), body: [big3(p.html)], cols: 2,
+      options: opts3(`${plus(p.c[1])}<i>x</i><sup>${p.pw}</sup><i>y</i>`.replace(/^\+ /, ''), [[`${plus(p.c[1] / 2)}<i>x</i><sup>${p.pw}</sup><i>y</i>`.replace(/^\+ /, ''), 'It’s 2ab: double it.'], [`${plus(-p.c[1])}<i>x</i><sup>${p.pw}</sup><i>y</i>`.replace(/^\+ /, ''), 'Check the sign.'], ['none', 'There is always a middle term: 2ab.']]),
+      work: () => [`<i>a</i> = ${fmt(p.A)}<i>x</i><sup>${p.pw}</sup>, <i>b</i> = ${p.Bc < 0 ? '−' : ''}${Math.abs(p.Bc) === 1 ? '' : Math.abs(p.Bc)}<i>y</i>`], xp: 10, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Write it out', lede: H.say([`a² = ${p.c[0]}x${SUPT[2 * p.pw] || '^' + 2 * p.pw}. b² = ${p.c[2]}y². Type negatives in the boxes.`], 'Fill in the coefficients. Type negatives in the boxes.'),
+      body: [big3(p.html)], layout: ml('', 0, `<i>x</i><sup>${2 * p.pw}</sup> +`, 1, `<i>x</i><sup>${p.pw}</sup><i>y</i> +`, 2, '<i>y</i><sup>2</sup>'),
+      fields: p.c.map((v, i) => nf('c' + i, v, w => i === 1 && near(w, -v) ? 'Check the sign of the middle term.' : i === 1 && near(w, v / 2) ? 'The middle is 2ab: double it.' : ['Square the first term.', 'The middle term is 2ab.', 'Square the second term.'][i], ['first', 'middle', 'last'][i])),
+      work: () => [`= ${p.ansH}`], xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    return { beats: [
+      { say: `a is ${fmt(p.A)}x${SUPT[p.pw]}, b is ${p.Bc < 0 ? '−' : ''}${Math.abs(p.Bc) === 1 ? '' : Math.abs(p.Bc)}y.`, run: Z => Z.work(p.html) },
+      { say: `a² = ${p.c[0]}x${SUPT[2 * p.pw] || ''}. Square the number, double the power.`, run: Z => Z.work(`(${fmt(p.A)}<i>x</i><sup>${p.pw}</sup>)<sup>2</sup> = ${hiW(`${p.c[0]}<i>x</i><sup>${2 * p.pw}</sup>`)}`) },
+      { say: `2ab = ${signed(p.c[1])}x${SUPT[p.pw]}y.`, run: Z => Z.work(`2 · ${fmt(p.A)}<i>x</i><sup>${p.pw}</sup> · ${fmtP(p.Bc)}<i>y</i> = ${hiW(`${fmt(p.c[1])}<i>x</i><sup>${p.pw}</sup><i>y</i>`)}`) },
+      { say: `b² = ${p.c[2] === 1 ? '' : p.c[2]}y².`, run: Z => Z.work(`(${fmt(p.Bc)}<i>y</i>)<sup>2</sup> = ${hiW(`${p.c[2] === 1 ? '' : p.c[2]}<i>y</i><sup>2</sup>`)}`) },
+      { say: `Answer: ${p.ansT}.`, run: Z => Z.work(`= ${p.ansH}`) }
+    ], check: { q: `${p.html.replace(/<sup>(\d+)<\/sup>/g, (m, d) => SUPT[d] || '^' + d).replace(/<[^>]+>/g, '')} = ?`, again: 0, options: opts3(p.ansH, [
+      [`${fmt(p.c[0])}<i>x</i><sup>${2 * p.pw}</sup> + ${p.c[2] === 1 ? '' : p.c[2]}<i>y</i><sup>2</sup>`, 'Don’t lose the middle term, 2ab.'],
+      [`${fmt(p.c[0])}<i>x</i><sup>${p.pw * p.pw}</sup> ${plus(p.c[1])}<i>x</i><sup>${p.pw}</sup><i>y</i> + ${p.c[2] === 1 ? '' : p.c[2]}<i>y</i><sup>2</sup>`, 'Squaring doubles the power: (x³)² = x⁶.'],
+      [`${fmt(p.c[0])}<i>x</i><sup>${2 * p.pw}</sup> ${plus(p.c[1] / 2)}<i>x</i><sup>${p.pw}</sup><i>y</i> + ${p.c[2] === 1 ? '' : p.c[2]}<i>y</i><sup>2</sup>`, 'The middle is 2ab, not ab.']]) } };
+  },
+  regen() { return sq2Make(randInt(2, 6), randInt(2, 4), pick([-1, -2, -3, 1, 2, 3])); },
+  verify(p) { const x = 1.3, y = -.7, lhs = (p.A * x ** p.pw + p.Bc * y) ** 2, rhs = p.c[0] * x ** (2 * p.pw) + p.c[1] * x ** p.pw * y + p.c[2] * y * y; return near(lhs, rhs) ? [] : ['sq2']; }
+};
+function conjMake(a, b, num) { return { type: 'conj', num, a, b, html: `(${cxH(cx(a, -b))})(${cxH(cx(a, b))})`, ans: cx(a * a + b * b, 0) }; }
+PT.conj = {
+  draw(g) { g.reset(); },
+  steps(H, add) {
+    const p = H.p;
+    add('FOIL', next => ask(H.ctx, {
+      title: 'FOIL it', lede: H.say(['The two middle terms cancel: one is +, one is −.', `So it’s ${p.a}² − (${p.b}i)².`], 'Fill in the FOIL. Type negatives in the boxes.'),
+      body: [big3(p.html)], layout: ml('', 0, '+', 1, '<i>i</i> +', 2, '<i>i</i> +', 3, '<i>i</i><sup>2</sup>'),
+      fields: [nf('F', p.a * p.a, null, 'first'), nf('O', p.a * p.b, null, 'outer'), nf('I', -p.b * p.a, null, 'inner'), nf('L', -p.b * p.b, () => `(−${p.b}i)(${p.b}i) = ${-p.b * p.b}i².`, 'last')],
+      work: () => [`${p.a * p.a} + ${p.a * p.b}<i>i</i> ${MINUS} ${p.a * p.b}<i>i</i> ${MINUS} ${p.b * p.b}<i>i</i><sup>2</sup>`], xp: 12, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Simplify', lede: H.say([`i² = −1, so −${p.b * p.b}i² = +${p.b * p.b}.`], 'Simplify.'), body: [big3(p.html)],
+      fields: [{ key: 'z', kind: 'cplx', label: '=', ans: p.ans, why: z => near(z.re, p.a * p.a - p.b * p.b) ? 'i² is −1, so −b²i² becomes +b².' : 'The i terms cancel. Add the squares.' }],
+      work: () => [`= ${p.a * p.a + p.b * p.b}`], xp: 12, onDone: next
+    }));
+  },
+  scene(p) {
+    return { beats: [
+      { say: 'Same numbers, opposite signs: a conjugate pair.', run: Z => Z.work(p.html) },
+      { say: `FOIL: ${p.a * p.a} + ${p.a * p.b}i − ${p.a * p.b}i − ${p.b * p.b}i².`, run: Z => Z.work(`${p.a * p.a} ${hiW(`+ ${p.a * p.b}<i>i</i> ${MINUS} ${p.a * p.b}<i>i</i>`)} ${MINUS} ${p.b * p.b}<i>i</i><sup>2</sup>`) },
+      { say: 'The middle terms cancel.', run: Z => Z.work(`${p.a * p.a} ${MINUS} ${p.b * p.b}<i>i</i><sup>2</sup>`) },
+      { say: `i² = −1, so it’s ${p.a * p.a} + ${p.b * p.b} = ${p.a * p.a + p.b * p.b}.`, run: Z => Z.work(`${p.a * p.a} + ${p.b * p.b} = ${hiW(p.a * p.a + p.b * p.b)}`) }
+    ], check: { q: `${p.html.replace(/<[^>]+>/g, '')} = ?`, again: 3, options: opts3(String(p.a * p.a + p.b * p.b), [[String(p.a * p.a - p.b * p.b), 'i² is −1, so minus b²i² becomes plus.'], [`${p.a * p.a} − ${p.b * p.b}<i>i</i>`, 'The i terms cancel completely.'], [String(p.a * p.a), 'Don’t drop the last term.']]) } };
+  },
+  regen() { return conjMake(randInt(1, 9), randInt(1, 9)); },
+  verify(p) { const z = cMul(cx(p.a, -p.b), cx(p.a, p.b)); return near(z.re, p.ans.re) && near(z.im, 0) ? [] : ['conj']; }
+};
+/* ---------- dividing by a monomial ---------- */
+function monoMake(num0, dc, dd, v, num) {
+  const p = { type: 'mono', num, top: num0, dc, dd, v };
+  p.parts = termsOf(num0).map(t => { const [[d, c]] = t.terms(); return PL({ [d - dd]: c / dc }); });
+  p.ans = p.parts.reduce((a, b) => a.add(b));
+  const vv = `<i>${v}</i>`, den = `${fmt(dc)}${vv}${dd > 1 ? `<sup>${dd}</sup>` : ''}`;
+  p.denH = den; p.html = frH(ph(num0, v), den);
+  return p;
+}
+PT.mono = {
+  introEq: frH('<i>a</i> + <i>b</i>', '<i>c</i>') + ' = ' + frH('<i>a</i>', '<i>c</i>') + ' + ' + frH('<i>b</i>', '<i>c</i>'),
+  intro: () => ({ beats: [
+    { say: 'Dividing by one term? Split it into one fraction per term.', run: Z => Z.work(`${frH('6<i>x</i><sup>3</sup> + 4<i>x</i>', '2<i>x</i>')} = ${frH('6<i>x</i><sup>3</sup>', '2<i>x</i>')} + ${frH('4<i>x</i>', '2<i>x</i>')}`) },
+    { say: 'Divide the numbers. Subtract the powers.', run: Z => Z.work('3<i>x</i><sup>2</sup> + 2') }
+  ], check: { q: '12x⁵ ÷ 4x² = ?', again: 1, options: opts3('3<i>x</i><sup>3</sup>', [['3<i>x</i><sup>7</sup>', 'Dividing subtracts the powers.'], ['8<i>x</i><sup>3</sup>', 'Divide the numbers: 12 ÷ 4.'], ['3<i>x</i><sup>2.5</sup>', 'Subtract the powers, don’t divide them.']]) } }),
+  draw(g, p) { drawFn(g, x => p.ans.at(x), true, -3, 3); },
+  steps(H, add) {
+    const p = H.p, T = termsOf(p.top);
+    add('split', next => ask(H.ctx, {
+      title: 'One fraction per term', lede: H.say(['Divide each term by the bottom.', 'Divide the numbers, subtract the powers. Watch the negative.'], 'Divide each term.'),
+      body: [big3(p.html)],
+      layout: (f, F) => el('div', { class: 'fields u3line' }, T.flatMap((t, i) => [i ? el('span', { class: 'u3t' }, '+') : null, el('span', { class: 'u3t', html: frH(ph(t, p.v), p.denH) + ' =' }), F[i].input]).filter(Boolean)),
+      fields: p.parts.map((q, i) => ({ key: 's' + i, kind: 'expr', v: p.v, cls: 'sm', aria: 'term ' + (i + 1), ans: q, simplify: false, why: w => near(w.c[q.deg()] || 0, -(q.c[q.deg()])) ? 'Dividing by a negative flips the sign.' : w.deg() !== q.deg() ? 'Subtract the powers.' : 'Divide the numbers.' })),
+      hints: H.help([() => `The first one is ${mh(ph(p.parts[0], p.v))}.`]), work: () => [p.parts.map(q => ph(q, p.v)).join(' + ').replace(/\+ −/g, '− ')], xp: 14, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Write the answer', lede: H.say(['Put the pieces together in standard form.'], 'Simplify.'), body: [big3(p.html)],
+      fields: [{ key: 'a', kind: 'expr', v: p.v, label: '=', ans: p.ans, why: () => 'Add up the three pieces.' }], work: () => [`= ${ph(p.ans, p.v)}`], xp: 10, onDone: next
+    }));
+  },
+  scene(p) {
+    const T = termsOf(p.top);
+    return { beats: [
+      { say: 'Split it: one fraction per term.', run: Z => Z.work(T.map(t => frH(ph(t, p.v), p.denH)).join(' + ')) },
+      ...T.map((t, i) => ({ say: `${ptT(t, p.v)} ÷ ${ptT(PL({ [p.dd]: p.dc }), p.v)} = ${ptT(p.parts[i], p.v)}.`, run: Z => Z.work(`${frH(ph(t, p.v), p.denH)} = ${hiW(ph(p.parts[i], p.v))}`) })),
+      { say: `Answer: ${ptT(p.ans, p.v)}.`, run: Z => Z.work(`= ${ph(p.ans, p.v)}`) }
+    ], check: { q: 'The answer is…', again: 0, options: opts3(ph(p.ans, p.v), [[ph(p.ans.neg(), p.v), 'Dividing by a negative flips every sign.'], [ph(p.parts.map(q => PL({ [q.deg() + 2 * p.dd]: q.c[q.deg()] })).reduce((a, b) => a.add(b)), p.v), 'Dividing subtracts powers, it doesn’t add them.'], [ph(p.parts.slice(0, 2).reduce((a, b) => a.add(b)), p.v), 'Every term gets divided, including the last.']]) } };
+  },
+  regen(p) {
+    const dc = -randInt(2, 6), dd = randInt(1, 3), top = PL({ [dd + 3]: dc * nz(-5, 5), [dd + 2]: dc * nz(-9, 9), [dd + 1]: dc * nz(-4, 4) });
+    return monoMake(top, dc, dd, p.v);
+  },
+  verify(p) { return [1.5, -2, 3].every(x => near(p.ans.at(x), p.top.at(x) / (p.dc * x ** p.dd))) ? [] : ['mono']; }
+};
+/* ---------- synthetic division ---------- */
+function synthMake(coeffs, r, num) {
+  const p = { type: 'synth', num, coeffs, r, top: coeffs.reduce((a, c, i) => a.add(PL({ [coeffs.length - 1 - i]: c })), PL({})) };
+  const bottom = [coeffs[0]], mid = [];
+  for (let i = 1; i < coeffs.length; i++) { mid.push(bottom[i - 1] * r); bottom.push(coeffs[i] + mid[i - 1]); }
+  Object.assign(p, { mid, bottom, rem: bottom[bottom.length - 1] });
+  p.q = bottom.slice(0, -1).reduce((a, c, i, arr) => a.add(PL({ [arr.length - 1 - i]: c })), PL({}));
+  p.div = lin(1, -r);
+  p.html = `(${ph(p.top)}) ÷ (${ph(p.div)})`;
+  p.ansH = ph(p.q) + (p.rem ? ` + ${frH(fmt(p.rem), ph(p.div))}` : '');
+  return p;
+}
+PT.synth = {
+  introEq: 'divide by <i>x</i> − <i>r</i>',
+  intro: () => ({ beats: [
+    { say: 'Synthetic division is a shortcut for dividing by x − r.', run: Z => Z.work('(<i>x</i><sup>2</sup> + 5<i>x</i> + 6) ÷ (<i>x</i> + 2)') },
+    { say: 'Put r in the box: x + 2 means r = −2.', run: Z => Z.work('−2 | 1 &nbsp; 5 &nbsp; 6') },
+    { say: 'Bring down. Multiply by r. Add. Repeat.', run: Z => Z.work('1 → 1·(−2) = −2 → 5 + (−2) = 3 → 3·(−2) = −6 → 6 + (−6) = 0') },
+    { say: 'The bottom row is the answer: x + 3, remainder 0.', run: Z => Z.work('<i>x</i> + 3') }
+  ], check: { q: 'Dividing by x + 4, what goes in the box?', again: 1, keep: true, options: [{ html: '−4', ok: true }, { html: '4', why: 'x + 4 = x − (−4), so r = −4.' }, { html: '1', why: 'The box holds the number that makes x + 4 zero.' }] } }),
+  draw(g, p) { drawFn(g, x => p.top.at(x), true, -5, 3); },
+  steps(H, add) {
+    const p = H.p, n = p.coeffs.length;
+    add('the box', next => ask(H.ctx, {
+      title: 'The number in the box', lede: H.say([`Dividing by ${ptT(p.div)}: use the number that makes it 0.`], 'What goes in the box?'), body: [big3(p.html)],
+      layout: ml('box:', 0), fields: [nf('r', p.r, v => near(v, -p.r) ? 'Flip the sign: x + 1 = 0 at x = −1.' : 'Set the divisor equal to 0.', 'box number')], work: () => [`box: ${fmt(p.r)}`], xp: 8, onDone: next
+    }));
+    add('rows', next => ask(H.ctx, {
+      title: 'Bring down, multiply, add', lede: H.say(['Bring down the first number.', `Multiply by ${fmt(p.r)}, write it under the next number, add. Repeat.`], 'Fill in both rows.'),
+      body: [big3(p.html)],
+      layout: (f, F) => el('table', { class: 'tt u3syn' }, el('tbody', {},
+        el('tr', {}, el('th', { rowspan: 2, class: 'u3box' }, fmt(p.r)), p.coeffs.map(c => el('td', { class: 'given' }, fmt(c)))),
+        el('tr', {}, el('td', {}), p.mid.map((m, i) => el('td', {}, F[i].input))),
+        el('tr', { class: 'u3bot' }, el('th', {}), p.bottom.map((b, i) => el('td', {}, F[p.mid.length + i].input))))),
+      fields: [...p.mid.map((m, i) => nf('m' + i, m, () => `${fmt(p.bottom[i])} × ${fmtP(p.r)} = ${fmt(m)}.`, 'middle ' + (i + 1))), ...p.bottom.map((b, i) => nf('b' + i, b, () => i === 0 ? 'Bring the first number straight down.' : `${fmt(p.coeffs[i])} + ${fmtP(p.mid[i - 1])} = ${fmt(b)}.`, 'bottom ' + (i + 1)))],
+      hints: H.help([() => `Bottom row: ${p.bottom.map(fmt).join(', ')}`]), work: () => [`bottom row: ${p.bottom.map(fmt).join(' &nbsp; ')}`], xp: 16, onDone: next
+    }));
+    add('answer', next => ask(H.ctx, {
+      title: 'Read the answer', lede: H.say([`The bottom row, except the last number, gives a degree-${n - 2} answer. The last number is the remainder.`], 'Write the quotient and the remainder.'),
+      body: [big3(`bottom row: ${p.bottom.map(fmt).join(' &nbsp; ')}`)],
+      layout: (f, F) => el('div', { class: 'fields u3line' }, F[0].input, el('span', { class: 'u3t', html: '+ remainder' }), F[1].input),
+      fields: [{ key: 'q', kind: 'expr', aria: 'quotient', ans: p.q, why: () => 'Start one power lower than the original: the first bottom number goes with x².' }, nf('rem', p.rem, () => 'The last number in the bottom row.', 'remainder')],
+      work: () => [`= ${p.ansH}`], xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    const rows = k => `${fmt(p.r)} | ${p.coeffs.map(fmt).join(' &nbsp; ')}<br>&nbsp;&nbsp;&nbsp; ${p.mid.slice(0, k).map(fmt).join(' &nbsp; ')}<br>&nbsp;&nbsp;&nbsp; ${p.bottom.slice(0, k + 1).map(fmt).join(' &nbsp; ')}`;
+    return { beats: [
+      { say: `x ${p.r < 0 ? '+' : '−'} ${Math.abs(p.r)} is 0 at x = ${fmt(p.r)}. That goes in the box.`, run: Z => Z.work(`${fmt(p.r)} | ${p.coeffs.map(fmt).join(' &nbsp; ')}`) },
+      { say: `Bring down the ${fmt(p.coeffs[0])}.`, run: Z => Z.work(rows(0)) },
+      ...p.mid.map((m, i) => ({ say: `${fmt(p.bottom[i])} × ${signed(p.r)} = ${signed(m)}. Add to ${signed(p.coeffs[i + 1])}: ${signed(p.bottom[i + 1])}.`, run: Z => Z.work(rows(i + 1)) })),
+      { say: `So it’s ${ptT(p.q)}${p.rem ? `, remainder ${p.rem}` : ', remainder 0'}.`, run: Z => Z.work(`= ${p.ansH}`) }
+    ], check: { q: 'The answer is…', again: 1, options: opts3(p.ansH, [[ph(PL(Object.fromEntries(p.bottom.slice(0, -1).map((c, i, a) => [a.length - i, c])))), 'Go down one power: the answer starts at x² for a cubic.'], [synthMake(p.coeffs, -p.r).ansH, 'Use the number that makes the divisor 0.'], [ph(p.q.add(PL({ 0: 1 }))), 'Recheck the last add.']]) } };
+  },
+  regen() {
+    const r = nz(-4, 4), q = [1, nz(-9, 9), nz(-9, 9)], rem = pick([0, 0, nz(-9, 9)]);
+    const coeffs = [q[0], q[1] - r * q[0], q[2] - r * q[1], rem - r * q[2]];
+    return synthMake(coeffs, r);
+  },
+  verify(p) { return [1.5, -2.5, 3].every(x => near(p.top.at(x), p.q.at(x) * (x - p.r) + p.rem)) ? [] : ['synth']; }
+};
+/* ---------- long division ---------- */
+function longMake(top, div, num) {
+  const p = { type: 'long', num, top, div, cycles: [] };
+  let rem = top, q = PL({});
+  const [[dd, dc]] = div.terms();
+  while (rem.deg() >= dd && p.cycles.length < 6) {
+    const [[rd, rc]] = rem.terms(), t = PL({ [rd - dd]: rc / dc }), prod = t.mul(div), next = rem.sub(prod);
+    p.cycles.push({ from: rem, t, prod, next }); q = q.add(t); rem = next;
+  }
+  p.q = q; p.rem = rem.k0();
+  p.html = `(${ph(top)}) ÷ (${ph(div)})`;
+  p.ansH = ph(q) + (p.rem ? ` + ${frH(fmt(p.rem), ph(div))}` : '');
+  return p;
+}
+PT.long = {
+  introEq: 'divide · multiply · subtract',
+  intro: () => ({ beats: [
+    { say: 'Long division of polynomials works like numbers.', run: Z => Z.work('(<i>x</i><sup>2</sup> + 5<i>x</i> + 6) ÷ (<i>x</i> + 2)') },
+    { say: 'Divide the first terms: x² ÷ x = x.', run: Z => Z.work(`${hiW('<i>x</i>')}`) },
+    { say: 'Multiply back: x(x + 2) = x² + 2x.', run: Z => Z.work('<i>x</i><sup>2</sup> + 2<i>x</i>') },
+    { say: 'Subtract: what’s left is 3x + 6.', run: Z => Z.work('3<i>x</i> + 6') },
+    { say: 'Repeat: 3x ÷ x = 3. 3(x + 2) = 3x + 6. Left: 0.', run: Z => Z.work('<i>x</i> + 3, remainder 0') }
+  ], check: { q: 'First step of (6x³ + …) ÷ (2x + 1)?', again: 1, options: opts3('6<i>x</i><sup>3</sup> ÷ 2<i>x</i> = 3<i>x</i><sup>2</sup>', [['6<i>x</i><sup>3</sup> ÷ 2<i>x</i> = 3<i>x</i><sup>3</sup>', 'Subtract the powers: 3 − 1 = 2.'], ['6<i>x</i><sup>3</sup> ÷ 1 = 6<i>x</i><sup>3</sup>', 'Divide by the first term of the divisor, 2x.'], ['6<i>x</i><sup>3</sup> ÷ 2<i>x</i> = 4<i>x</i><sup>2</sup>', '6 ÷ 2 is 3.']]) } }),
+  draw(g, p) { drawFn(g, x => p.top.at(x), true, -3, 3); },
+  steps(H, add) {
+    const p = H.p;
+    p.cycles.forEach((c, i) => add(`round ${i + 1}`, next => ask(H.ctx, {
+      title: `Round ${i + 1}: divide, multiply, subtract`,
+      lede: H.say([`Divide the first terms: ${ptT(termsOf(c.from)[0])} ÷ ${ptT(termsOf(p.div)[0])}.`, `Multiply it by ${ptT(p.div)}. Subtract that from what’s left.`], 'Divide, multiply, subtract.'),
+      body: [big3(`what’s left: ${ph(c.from)}`)],
+      layout: (f, F) => el('div', { class: 'u3long' }, ...['next term of the answer', `times (${ph(p.div)})`, 'subtract: what’s left'].map((t, k) => el('label', { class: 'field' }, el('span', { class: 'fl', html: t }), F[k].input))),
+      fields: [{ key: 't', kind: 'expr', ans: c.t, cls: 'sm', aria: 'next term', why: q => q.deg() !== c.t.deg() ? 'Subtract the powers.' : 'Divide the first numbers.' },
+        { key: 'm', kind: 'expr', ans: c.prod, aria: 'product', why: () => `Multiply ${ptT(c.t)} by each term of ${ptT(p.div)}.` },
+        { key: 's', kind: 'expr', ans: c.next.terms().length ? c.next : PL({ 0: 0 }), aria: 'what is left', why: q => q.eq(c.from.add(c.prod)) ? 'Subtract: change the signs of the product, then add.' : 'Subtract the product from what was left.' }],
+      hints: H.help([() => `Next term: ${mh(ph(c.t))}.`]), work: () => [`${ph(c.t)}: ${ph(c.from)} − (${ph(c.prod)}) = ${ph(c.next)}`], xp: 14, onDone: next
+    })));
+    add('answer', next => ask(H.ctx, {
+      title: 'Write the answer', lede: H.say(['The answer is the terms you found. What’s left at the end is the remainder.', 'Type 0 if nothing is left.'], 'Quotient and remainder. Type 0 if there’s no remainder.'),
+      body: [big3(p.html)],
+      layout: (f, F) => el('div', { class: 'fields u3line' }, F[0].input, el('span', { class: 'u3t', html: '+ remainder' }), F[1].input, el('span', { class: 'u3t', html: `over (${ph(p.div)})` })),
+      fields: [{ key: 'q', kind: 'expr', aria: 'quotient', ans: p.q, why: () => 'Add up the terms you found each round.' }, nf('rem', p.rem, () => 'What’s left after the last round.', 'remainder')],
+      work: () => [`= ${p.ansH}`], success: p.rem ? `${mh(p.ansH)}.` : 'No remainder.', xp: 14, onDone: next
+    }));
+  },
+  scene(p) {
+    return { beats: [
+      ...p.cycles.flatMap((c, i) => [
+        { say: `${ptT(termsOf(c.from)[0])} ÷ ${ptT(termsOf(p.div)[0])} = ${ptT(c.t)}.`, run: Z => Z.work(`${frH(ph(termsOf(c.from)[0]), ph(termsOf(p.div)[0]))} = ${hiW(ph(c.t))}`) },
+        { say: `Multiply back: ${ptT(c.prod)}. Subtract: ${ptT(c.next)} is left.`, run: Z => Z.work(`${ph(c.from)} − (${ph(c.prod)}) = ${hiW(ph(c.next))}`) }]),
+      { say: `Answer: ${ptT(p.q)}${p.rem ? `, remainder ${p.rem}` : ''}.`, run: Z => Z.work(`= ${p.ansH}`) }
+    ], check: { q: 'The answer is…', again: 0, options: opts3(p.ansH, [[ph(p.q.add(PL({ 0: 2 }))) + (p.rem ? ` + ${frH(fmt(p.rem), ph(p.div))}` : ''), 'Recheck the last round.'], [ph(p.q), p.rem ? 'There’s a remainder to include.' : 'Recheck: something is off.'], [ph(p.q.neg()), 'Watch the signs when you subtract.']]) } };
+  },
+  regen(p) {
+    const a = randInt(1, 4), div = lin(a, nz(-5, 5)), q = PL({ 2: randInt(1, 5), 1: nz(-7, 7), 0: nz(-7, 7) }), rem = p.rem ? nz(-9, 9) : 0;
+    return longMake(q.mul(div).add(PL({ 0: rem })), div);
+  },
+  verify(p) { return [1.5, -2.5, 3].every(x => near(p.top.at(x), p.q.at(x) * p.div.at(x) + p.rem)) ? [] : ['long']; }
+};
+
+/* ======================= the courses ======================= */
+const CRS31 = makeCourse({
+  key: 'mastery31', unit: 3, pfx: 'u31m', chap: U31CHAP, speedKey: 'speedBest31',
+  panelTitle: 'Master Quiz 3.1–3.3', panelLede: 'Factoring, complex numbers and square roots: every question on the review, watched, done together, twinned, then proven with no hints.',
+  finalLede: 'Every question from the review, no hints. Every part right means you’ve mastered it.', finalWin: 'Every question, every part right, no hints. You’re ready.',
+  heroLede: 'Quiz Review 3.1–3.3: solving by factoring, complex numbers, and solving with square roots. Every question, until you can do it perfectly.',
+  cards: [
+    { id: 'f1', title: 'Factor and solve', color: 'c3', form: 'Factoring', parts: [zpMake(std3(1, -11, -60), [], 1), zpMake([[2, 1], [1, 9], [0, -83]], [[1, 4], [0, 1]], 6)] },
+    { id: 'f2', title: 'Common factor first', color: 'c3', form: 'Factoring', parts: [zpMake([[2, 4], [1, 32]], [[0, 36]], 2), zpMake([[2, 6], [1, 20]], [], 3)] },
+    { id: 'f3', title: 'Factoring when a ≠ 1', color: 'c3', form: 'Factoring', parts: [zpMake(std3(7, -19, -6), [], 4), zpMake([[2, 6]], [[0, 3], [1, -7]], 5)] },
+    { id: 'c1', title: 'Adding and subtracting complex numbers', color: 'c2', form: 'Complex numbers', parts: [
+      caddMake([{ s: 1, re: 4, im: -3, paren: true }, { s: 1, re: 9, im: 2, paren: true }], 7),
+      caddMake([{ s: 1, re: 7, im: -4, paren: true }, { s: -1, re: 10, im: -3, paren: true }], 8),
+      caddMake([{ s: 1, re: 13, im: 0, paren: false }, { s: -1, re: 5, im: 1, paren: true }, { s: 1, re: 0, im: 7, paren: false }], 9)] },
+    { id: 'c2', title: 'Multiplying and powers of i', color: 'c2', form: 'Complex numbers', parts: [cmulMake(cx(6, -7), cx(6, -7), true, 10), cmulMake(cx(4, 7), cx(-2, -3), false, 11), ipowMake(111, 12)] },
+    { id: 's1', title: 'Solving with square roots', color: 'c1', form: 'Square roots', parts: [srMake({ t: 1, a: 16, c: 1, d: 0 }, 13), srMake({ t: 2, a: 3 / 8, c: 9, d: -12 }, 14), srMake({ t: 1, a: -3, c: 11, d: 17 }, 15)] },
+    { id: 's2', title: 'Square roots, harder', color: 'c1', form: 'Square roots', parts: [srMake({ t: 3, a: -2, h: 8, c: -14, d: 236 }, 16), srMake({ t: 4, a: -2, b: 1, c: 26, d: -28 }, 17), srMake({ t: 5, k: 5, c: 3, d: 15 }, 18)] }
+  ]
+});
+const CRS4 = makeCourse({
+  key: 'mastery4', unit: 4, pfx: 'u4m', chap: U4CHAP, speedKey: 'speedBest4',
+  panelTitle: 'Master Quiz 4.1–4.3', panelLede: 'Degree, adding, multiplying and dividing polynomials: every question on the summative review, until you can do each one perfectly.',
+  finalLede: 'Every question from the review, no hints. Every part right means you’ve mastered it.', finalWin: 'Every question, every part right, no hints. You’re ready.',
+  heroLede: 'Summative Quiz Review 4.1–4.3: degree, adding and subtracting, multiplying, special products, and dividing polynomials.',
+  cards: [
+    { id: 'a1', title: 'Degree, adding and subtracting', color: 'c6', form: 'Polynomials', parts: [degMake([[1, 4], [4, 8], [3, -7]], 1), paddMake(PL({ 2: -6, 1: -3, 0: -7 }), PL({ 2: -1, 1: -7, 0: 1 }), '+', 2), paddMake(PL({ 2: -8, 1: -5, 0: -3 }), PL({ 2: -2, 0: -3 }), '−', 3)] },
+    { id: 'm1', title: 'Multiplying polynomials', color: 'c4', form: 'Multiplying', parts: [pmulMake([lin(3, -2), PL({ 2: 3, 1: -5, 0: -6 })], 4), pmulMake([PL({ 2: 1, 1: -1, 0: 1 }), PL({ 2: 1, 1: 8, 0: -9 })], 6)] },
+    { id: 'm2', title: 'Three factors and cubes', color: 'c4', form: 'Multiplying', parts: [pmulMake([lin(1, -1), lin(3, -2), lin(3, -4)], 5), pmulMake([lin(1, 2), lin(1, 2), lin(1, 2)], 8, true)] },
+    { id: 'm3', title: 'Special products', color: 'c4', form: 'Multiplying', parts: [sq2Make(5, 3, -1, 7), conjMake(2, 3, 9)] },
+    { id: 'd1', title: 'Dividing by a monomial', color: 'c5', form: 'Dividing', parts: [monoMake(PL({ 5: 4, 4: 32, 3: -4 }), -4, 2, 'p', 10)] },
+    { id: 'd2', title: 'Synthetic division', color: 'c5', form: 'Dividing', parts: [synthMake([1, 11, 14, 4], -1, 11)] },
+    { id: 'd3', title: 'Long division', color: 'c5', form: 'Dividing', parts: [longMake(PL({ 3: 4, 2: -15, 1: -29, 0: -5 }), lin(4, 5), 12), longMake(PL({ 3: 12, 2: -1, 1: -26, 0: 17 }), lin(3, -4), 13)] }
+  ]
+});
+Object.assign(FORM_COLOR, { 'Factoring': 'c3', 'Complex numbers': 'c2', 'Square roots': 'c1', 'Polynomials': 'c6', 'Multiplying': 'c4', 'Dividing': 'c5', 'Transformations': 'c4' });
+CRS31.hero = [
+  { fn: x => (x - 3) * (x + 2) / 1.5, roots: [3, -2], cap: '(<i>x</i> − 3)(<i>x</i> + 2) = 0 &nbsp;→&nbsp; <i>x</i> = 3 or −2' },
+  { fn: x => (x * x - 9) / 2, roots: [-3, 3], cap: '<i>x</i><sup>2</sup> = 9 &nbsp;→&nbsp; <i>x</i> = ±3' },
+  { fn: x => (x * x + 4) / 2, roots: [], cap: '<i>x</i><sup>2</sup> = −4 &nbsp;→&nbsp; <i>x</i> = ±2<i>i</i>' }
+];
+CRS4.hero = [
+  { fn: x => (x - 1) * (3 * x - 2) * (3 * x - 4), roots: [2 / 3, 1, 4 / 3], cap: '(<i>x</i> − 1)(3<i>x</i> − 2)(3<i>x</i> − 4)' },
+  { fn: x => (x + 2) ** 3 / 3, roots: [-2], cap: '(<i>x</i> + 2)<sup>3</sup> = <i>x</i><sup>3</sup> + 6<i>x</i><sup>2</sup> + 12<i>x</i> + 8' },
+  { fn: x => (x ** 3 + 11 * x * x + 14 * x + 4) / 12, roots: [-1], cap: '(<i>x</i><sup>3</sup> + 11<i>x</i><sup>2</sup> + 14<i>x</i> + 4) ÷ (<i>x</i> + 1)' }
+];
+
+/* ======================= 3.4–3.7: questions 6 and 7, and the key's wording ======================= */
+Object.assign(TYPE3, { rat: '2 real, rational solutions', irr: '2 real, irrational solutions', one: '1 real, rational solution', imag: '2 imaginary solutions' });
+DISC_SAY.one = 'zero: 1 real, rational solution';
+const vtxT = (h, k) => `(${fmt(h)}, ${fmt(k)})`;
+const nRoots = (a, k) => near(k, 0) ? 1 : (a > 0) !== (k > 0) ? 2 : 0;
+function transformQ(o) {
+  o.type = 'transform';
+  o.fn = x => o.a * (x - o.h) ** 2 + o.k;
+  o.n = nRoots(o.a, o.k);
+  o.opts.forEach((op, i) => { op.letter = 'ABCD'[i]; op.fn = x => op.a * (x - op.h) ** 2 + op.k; op.n = nRoots(op.a, op.k); });
+  o.html = `The graph of <i>y</i> = <i>f</i>(<i>x</i>) has vertex ${vtxT(o.h, o.k)}. Which transformation makes <i>g</i>(<i>x</i>) = 0 have no real solution?`;
+  return o;
+}
+const why6 = (op, base) => op.n === 0 ? `The vertex moves to ${vtxT(op.h, op.k)}, ${op.k > 0 ? 'above' : 'below'} the x-axis, and it opens ${op.a > 0 ? 'up' : 'down'}, away from the axis. No crossings.`
+  : `The vertex moves to ${vtxT(op.h, op.k)}. It’s still ${op.k > 0 ? 'above' : 'below'} the x-axis and opens ${op.a > 0 ? 'up' : 'down'}, toward it, so it still crosses${op.n === 2 ? ' twice' : ''}.`;
+function quadrantQ(o) {
+  o.type = 'quadrant'; o.above = o.q <= 2; o.right = o.q === 1 || o.q === 4;
+  o.html = `The graph of <i>g</i>(<i>x</i>) = <i>ax</i><sup>2</sup> + <i>bx</i> + <i>c</i> has its vertex in quadrant ${['', 'I', 'II', 'III', 'IV'][o.q]}. Which guarantees <i>g</i>(<i>x</i>) = 0 has no solutions?`;
+  o.vx = o.right ? 3 : -3; o.vy = o.above ? 3 : -3;
+  return o;
+}
+const Q7OPTS = ['<i>c</i> &gt; 0', '<i>c</i> &lt; 0', '<i>a</i> &gt; 0', '<i>a</i> &lt; 0'];
+const why7 = (Q, i) => {
+  const away = Q.above ? 2 : 3;
+  if (i === away) return 'Yes: it opens away from the x-axis, so it never reaches it.';
+  if (i === (Q.above ? 3 : 2)) return `Opening ${Q.above ? 'down' : 'up'} from ${Q.above ? 'above' : 'below'} the axis means it crosses twice.`;
+  return `c is the y-intercept. It doesn’t say which way the parabola opens, so it can’t guarantee anything.${(Q.above && i === 1) || (!Q.above && i === 0) ? ' In fact it forces a crossing.' : ''}`;
+};
+WATCH3.transform = Q => {
+  const base = Z => { Z.curve('f', Q.fn); Z.dot(Q.h, Q.k); Z.label(Q.h, Q.k, vtxT(Q.h, Q.k), 'glabel', 'start'); };
+  return [
+    { name: 'Read the graph', beats: [
+      { say: `The vertex is ${vtxT(Q.h, Q.k)}, and it opens ${Q.a > 0 ? 'up' : 'down'}.`, run: base },
+      { say: `So it crosses the x-axis${Q.n === 2 ? ' twice' : ''}: ${Q.n} real solutions.`, run: Z => { base(Z); const r = Math.sqrt(-Q.k / Q.a); [Q.h - r, Q.h + r].forEach(x => Z.dot(x, 0, 'pt-inv')); } },
+      { say: `No real solutions means: vertex ${Q.a > 0 ? 'above' : 'below'} the axis, opening away from it.`, run: base }
+    ], check: { q: 'How many real solutions does f(x) = 0 have now?', again: 1, keep: true, options: [0, 1, 2].map(n => ({ html: `${n} real solution${n === 1 ? '' : 's'}`, ok: n === Q.n, why: 'Count where the graph meets the x-axis.' })) } },
+    { name: 'Try each one', beats: [
+      ...Q.opts.map(op => ({ say: `${op.letter}: ${op.label}. ${op.n === 0 ? 'No crossings!' : 'Still crosses.'}`, run: async Z => { base(Z); await Z.curve('g' + op.letter, op.fn, op.n === 0 ? 'curve-inv' : 'curve-parent'); Z.work(`${op.letter}) vertex ${vtxT(op.h, op.k)}`); } })),
+      { say: `So the answer is ${Q.opts.find(o2 => o2.n === 0).letter}.`, run: Z => { base(Z); const op = Q.opts.find(o2 => o2.n === 0); Z.curve('g', op.fn, 'curve-inv'); } }
+    ], check: { q: 'Which transformation gives no real solution?', again: 0, keep: true, options: Q.opts.map(op => ({ html: `${op.letter}) ${op.label}`, ok: op.n === 0, why: why6(op, Q) })) } }
+  ];
+};
+WATCH3.quadrant = Q => {
+  const quads = Z => [[5, 8, 'I'], [-5, 8, 'II'], [-5, -8, 'III'], [5, -8, 'IV']].forEach(([x, y, t]) => Z.label(x, y, t, 'glabel parent', 'start'));
+  const up = x => (x - Q.vx) ** 2 / 2 + Q.vy, dn = x => -((x - Q.vx) ** 2) / 2 + Q.vy;
+  return [
+    { name: 'Where is the vertex', beats: [
+      { say: 'Quadrants go I, II, III, IV, counterclockwise from top right.', run: quads },
+      { say: `Quadrant ${['', 'I', 'II', 'III', 'IV'][Q.q]} is ${Q.above ? 'above' : 'below'} the x-axis.`, run: Z => { quads(Z); Z.dot(Q.vx, Q.vy); Z.point(Q.vx, Q.vy); } }
+    ], check: { q: `A vertex in quadrant ${['', 'I', 'II', 'III', 'IV'][Q.q]} is…`, again: 1, keep: true, options: [{ html: 'above the x-axis', ok: Q.above, why: `Quadrant ${['', 'I', 'II', 'III', 'IV'][Q.q]} has y ${Q.above ? '> 0' : '< 0'}.` }, { html: 'below the x-axis', ok: !Q.above, why: `Quadrant ${['', 'I', 'II', 'III', 'IV'][Q.q]} has y ${Q.above ? '> 0' : '< 0'}.` }] } },
+    { name: 'Which way it opens', beats: [
+      { say: `If a ${Q.above ? '<' : '>'} 0, it opens ${Q.above ? 'down' : 'up'}, toward the axis. It crosses.`, run: async Z => { quads(Z); Z.dot(Q.vx, Q.vy); await Z.curve('t', Q.above ? dn : up, 'curve-parent'); } },
+      { say: `If a ${Q.above ? '>' : '<'} 0, it opens ${Q.above ? 'up' : 'down'}, away. It never crosses.`, run: async Z => { quads(Z); Z.dot(Q.vx, Q.vy); Z.curve('t', Q.above ? dn : up, 'curve-parent'); await Z.curve('a', Q.above ? up : dn, 'curve-inv'); } },
+      { say: 'c is just the y-intercept. It doesn’t decide the direction.', run: Z => { quads(Z); Z.dot(Q.vx, Q.vy); Z.curve('a', Q.above ? up : dn, 'curve-inv'); } }
+    ], check: { q: 'Which guarantees no solutions?', again: 1, keep: true, options: Q7OPTS.map((h, i) => ({ html: `${'ABCD'[i]}) ${h}`, ok: i === (Q.above ? 2 : 3), why: why7(Q, i) })) } }
+  ];
+};
+U3RUN.transform = (ctx, Q, mode, only) => {
+  const { g, say } = u3Start(ctx, Q, mode), steps = [];
+  const base = () => { g.reset(); g.setFn('f', Q.fn, 'curve-main'); g.dot(Q.h, Q.k, 'pt-u'); g.label(Q.h, Q.k, vtxT(Q.h, Q.k), 'glabel', 'start'); };
+  steps.push(['Read the graph', next => { base(); choose(ctx, {
+    title: 'Read the graph', lede: say([`Vertex ${vtxT(Q.h, Q.k)}, opening ${Q.a > 0 ? 'up' : 'down'}.`, 'Count where it meets the x-axis.'], 'How many real solutions does f(x) = 0 have?'),
+    cols: 3, keep: true, options: [0, 1, 2].map(n => ({ html: `${n} real solution${n === 1 ? '' : 's'}`, ok: n === Q.n, why: 'Count where the graph meets the x-axis.' })), xp: 8, onDone: next
+  }); }]);
+  steps.push(['Try each one', next => { base(); choose(ctx, {
+    title: 'Which one removes the crossings?', lede: say(['No real solutions means the vertex sits on one side of the x-axis and the parabola opens away from it.', 'Work out where each choice moves the vertex.'], 'Which transformation makes g(x) = 0 have no real solution?'),
+    cols: 1, keep: true, options: Q.opts.map(op => ({ html: `${op.letter}) ${op.label}`, ok: op.n === 0, why: why6(op, Q) })),
+    work: () => [`${Q.opts.find(o2 => o2.n === 0).letter}) ${Q.opts.find(o2 => o2.n === 0).label}`],
+    after: async () => { const op = Q.opts.find(o2 => o2.n === 0); g.setFn('g', op.fn, 'curve-inv'); await g.drawIn('g', 800); },
+    success: why6(Q.opts.find(o2 => o2.n === 0), Q), xp: 14, onDone: next
+  }); }]);
+  runSteps(ctx, steps, Q, mode, only);
+};
+U3RUN.quadrant = (ctx, Q, mode, only) => {
+  const { g, say } = u3Start(ctx, Q, mode), steps = [], qn = ['', 'I', 'II', 'III', 'IV'][Q.q];
+  const base = () => { g.reset(); [[5, 8, 'I'], [-5, 8, 'II'], [-5, -8, 'III'], [5, -8, 'IV']].forEach(([x, y, t]) => g.label(x, y, t, 'glabel parent', 'start')); g.dot(Q.vx, Q.vy, 'pt-u'); };
+  steps.push(['Where is the vertex', next => { base(); choose(ctx, {
+    title: 'Where is the vertex?', lede: say(['Quadrants count counterclockwise from the top right: I, II, III, IV.'], `Quadrant ${qn} is…`), cols: 2, keep: true,
+    options: [{ html: 'above the x-axis', ok: Q.above, why: `In quadrant ${qn}, y is ${Q.above ? 'positive' : 'negative'}.` }, { html: 'below the x-axis', ok: !Q.above, why: `In quadrant ${qn}, y is ${Q.above ? 'positive' : 'negative'}.` }], xp: 8, onDone: next
+  }); }]);
+  steps.push(['Which way it opens', next => { base(); choose(ctx, {
+    title: 'Which one guarantees it?', lede: say([`The vertex is ${Q.above ? 'above' : 'below'} the axis.`, 'For no solutions it has to open away from the axis. a decides the direction.'], 'Which guarantees g(x) = 0 has no solutions?'),
+    cols: 2, keep: true, options: Q7OPTS.map((h, i) => ({ html: `${'ABCD'[i]}) ${h}`, ok: i === (Q.above ? 2 : 3), why: why7(Q, i) })),
+    after: async () => { g.setFn('a', x => (Q.above ? 1 : -1) * (x - Q.vx) ** 2 / 2 + Q.vy, 'curve-inv'); await g.drawIn('a', 800); }, work: () => [Q.above ? '<i>a</i> &gt; 0' : '<i>a</i> &lt; 0'], xp: 12, onDone: next
+  }); }]);
+  runSteps(ctx, steps, Q, mode, only);
+};
+const T6 = { stretch: () => ['A vertical stretch by a factor of 2', o => ({ a: 2 * o.a, h: o.h, k: 2 * o.k })], left: s => [`A horizontal shift to the left ${s} units`, o => ({ a: o.a, h: o.h - s, k: o.k })],
+  right: s => [`A horizontal shift to the right ${s} units`, o => ({ a: o.a, h: o.h + s, k: o.k })], up: s => [`A vertical shift up ${s} units`, o => ({ a: o.a, h: o.h, k: o.k + s })],
+  down: s => [`A vertical shift down ${s} units`, o => ({ a: o.a, h: o.h, k: o.k - s })], reflect: () => ['A reflection across the x-axis', o => ({ a: -o.a, h: o.h, k: -o.k })] };
+const mk6 = (base, list) => transformQ(Object.assign(base, { opts: list.map(([label, f]) => Object.assign({ label }, f(base))) }));
+QUIZ3.q6 = mk6({ num: 6, a: 2, h: -1, k: -4 }, [T6.stretch(), T6.left(5), T6.up(5), T6.reflect()]);
+QUIZ3.q7 = quadrantQ({ num: 7, q: 2 });
+function twin6() {
+  for (let t = 0; t < 500; t++) {
+    const a = pick([1, 2, -1, -2]), h = randInt(-4, 4), k = (a > 0 ? -1 : 1) * randInt(2, 6), base = { a, h, k }, toward = a > 0 ? 'up' : 'down';
+    const right = T6[toward](Math.abs(k) + randInt(1, 3)), small = T6[toward](randInt(1, Math.abs(k) - 1));
+    const wrong = shuffle([T6.stretch(), T6[pick(['left', 'right'])](randInt(2, 6)), T6.reflect(), small]).slice(0, 3);
+    const Q = mk6(base, shuffle([right, ...wrong]));
+    if (Q.n === 2 && Q.opts.filter(o2 => o2.n === 0).length === 1) return Q;
+  }
+  return QUIZ3.q6;
+}
+U3IDS.splice(U3IDS.indexOf('q8'), 0, 'q6', 'q7');
+U3INFO.q6 = { title: 'Transformations and solutions', color: 'c5', form: 'Transformations', twin: () => u3Hook(twin6(), 'q6') };
+U3INFO.q7 = { title: 'Vertex and direction', color: 'c5', form: 'Discriminant', twin: () => u3Hook(quadrantQ({ q: pick([1, 2, 3, 4]) }), 'q7') };
+u3Hook(QUIZ3.q6, 'q6'); u3Hook(QUIZ3.q7, 'q7');
+/* the key numbers the derivation as question 10 */
+QUIZ3.bonus.num = 10;
+CRS3.name = id => id === 'bonus' ? 'Question 10' : `Question ${QUIZ3[id].num}`;
+CRS3.hero = U3_HERO.map(d => ({ fn: x => d.A * x * x + d.B * x + d.C, roots: d.B * d.B - 4 * d.A * d.C >= 0 ? [(-d.B - Math.sqrt(d.B * d.B - 4 * d.A * d.C)) / (2 * d.A), (-d.B + Math.sqrt(d.B * d.B - 4 * d.A * d.C)) / (2 * d.A)] : [], cap: d.cap }));
+CRS3.heroLede = 'Quiz Review 3.4–3.7: completing the square, the quadratic formula, the discriminant and inequalities. Every question, learned until you can do it perfectly.';
+CRS3.speedKey = 'speedBest3';
+CRS3.panelLede = 'Every question on the review, with the answer key’s answers: watch it explained slowly, do it together, try a twin with new numbers, then prove it with no hints.';
+
+/* speed rounds */
+const SPEED31 = [
+  { q: () => `${M('x^2 - 11x - 60 = 0')}. The two numbers multiply to −60 and add to…`, opts: [M('-11'), M('11'), M('-60'), M('60')], a: 0 },
+  { q: () => `${M('(x - 4)(x + 7) = 0')}. Solve.`, opts: [`${M('x = 4')} or ${M('x = -7')}`, `${M('x = -4')} or ${M('x = 7')}`, M('x = 4'), M('x = 28')], a: 0 },
+  { q: () => `${M('6x^2 + 20x = 0')} factors as…`, opts: [M('2x(3x + 10)'), M('x(6x + 20)'), M('2(3x^2 + 10x)'), M('2x(3x + 20)')], a: 0 },
+  { q: () => `${M('(3x - 1)(2x + 3) = 0')}. Solve.`, opts: ['<i>x</i> = ⅓ or <i>x</i> = −3/2', '<i>x</i> = 1 or <i>x</i> = −3', '<i>x</i> = 3 or <i>x</i> = −2', '<i>x</i> = −⅓ or <i>x</i> = 3/2'], a: 0 },
+  { q: () => '(4 − 3<i>i</i>) + (9 + 2<i>i</i>) =', opts: ['13 − <i>i</i>', '13 − 5<i>i</i>', '13 + <i>i</i>', '12<i>i</i>'], a: 0 },
+  { q: () => '(7 − 4<i>i</i>) − (10 − 3<i>i</i>) =', opts: ['−3 − <i>i</i>', '−3 − 7<i>i</i>', '17 − 7<i>i</i>', '−3 + <i>i</i>'], a: 0 },
+  { q: () => '<i>i</i><sup>2</sup> =', opts: ['−1', '1', '<i>i</i>', '−<i>i</i>'], a: 0 },
+  { q: () => '<i>i</i><sup>111</sup> =', opts: ['−<i>i</i>', '<i>i</i>', '−1', '1'], a: 0 },
+  { q: () => '<i>i</i><sup>40</sup> =', opts: ['1', '−1', '<i>i</i>', '−<i>i</i>'], a: 0 },
+  { q: () => '(2 + <i>i</i>)(2 − <i>i</i>) =', opts: ['5', '3', '4 − <i>i</i>', '4 + <i>i</i><sup>2</sup>'], a: 0 },
+  { q: () => `${M('x^2 = 49')}. Solve.`, opts: [M('x = ±7'), M('x = 7'), M('x = ±49'), M('x = ±7i')], a: 0 },
+  { q: () => `${M('x^2 = -25')}. Solve.`, opts: [M('x = ±5i'), M('x = ±5'), M('x = -5'), 'no solution'], a: 0 },
+  { q: () => `${radH(56)} =`, opts: [rootH(2, 14), rootH(4, 14), rootH(7, 8), rootH(2, 28)], a: 0 },
+  { q: () => `${M('(x - 8)^2 = 9')}. Solve.`, opts: [`${M('x = 11')} or ${M('x = 5')}`, M('x = ±3'), `${M('x = -5')} or ${M('x = -11')}`, M('x = 11')], a: 0 }
+];
+const SPEED4 = [
+  { q: () => `Degree of ${M('4x + 8x^4 - 7x^3')}?`, opts: ['4', '3', '8', '1'], a: 0 },
+  { q: () => '3<i>x</i><sup>2</sup> · 4<i>x</i><sup>3</sup> =', opts: ['12<i>x</i><sup>5</sup>', '12<i>x</i><sup>6</sup>', '7<i>x</i><sup>5</sup>', '7<i>x</i><sup>6</sup>'], a: 0 },
+  { q: () => '(<i>x</i> + 2)<sup>2</sup> =', opts: ['<i>x</i><sup>2</sup> + 4<i>x</i> + 4', '<i>x</i><sup>2</sup> + 4', '<i>x</i><sup>2</sup> + 2<i>x</i> + 4', '<i>x</i><sup>2</sup> + 4<i>x</i> + 2'], a: 0 },
+  { q: () => '(<i>a</i> − <i>b</i>)<sup>2</sup> =', opts: ['<i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>', '<i>a</i><sup>2</sup> − <i>b</i><sup>2</sup>', '<i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>', '<i>a</i><sup>2</sup> − <i>ab</i> + <i>b</i><sup>2</sup>'], a: 0 },
+  { q: () => 'Subtracting a bracket…', opts: ['flips every sign inside it', 'flips only the first sign', 'changes nothing', 'flips the x terms only'], a: 0 },
+  { q: () => '(−8<i>x</i><sup>2</sup> − 5<i>x</i> − 3) − (−2<i>x</i><sup>2</sup> − 3) =', opts: ['−6<i>x</i><sup>2</sup> − 5<i>x</i>', '−10<i>x</i><sup>2</sup> − 5<i>x</i> − 6', '−6<i>x</i><sup>2</sup> − 5<i>x</i> − 6', '−10<i>x</i><sup>2</sup> − 5<i>x</i>'], a: 0 },
+  { q: () => `${frH('4<i>p</i><sup>5</sup>', '−4<i>p</i><sup>2</sup>')} =`, opts: ['−<i>p</i><sup>3</sup>', '<i>p</i><sup>3</sup>', '−<i>p</i><sup>7</sup>', '−<i>p</i><sup>2.5</sup>'], a: 0 },
+  { q: () => 'Synthetic division by <i>x</i> + 1 uses which number?', opts: ['−1', '1', '0', '11'], a: 0 },
+  { q: () => 'Long division, first move for (12<i>x</i><sup>3</sup> + …) ÷ (3<i>x</i> − 4)?', opts: ['12<i>x</i><sup>3</sup> ÷ 3<i>x</i> = 4<i>x</i><sup>2</sup>', '12<i>x</i><sup>3</sup> ÷ 3<i>x</i> = 4<i>x</i><sup>3</sup>', '12<i>x</i><sup>3</sup> ÷ (−4) = −3<i>x</i><sup>3</sup>', '12 ÷ 3 = 4'], a: 0 },
+  { q: () => '(2 − 3<i>i</i>)(2 + 3<i>i</i>) =', opts: ['13', '−5', '4 − 9<i>i</i>', '4 + 9<i>i</i>'], a: 0 },
+  { q: () => 'A remainder of 9 when dividing by 3<i>x</i> − 4 is written…', opts: [`+ ${frH('9', '3<i>x</i> − 4')}`, '+ 9', `+ ${frH('3<i>x</i> − 4', '9')}`, '× 9'], a: 0 },
+  { q: () => 'Standard form means…', opts: ['highest power first', 'lowest power first', 'alphabetical order', 'biggest number first'], a: 0 }
+];
+CRS31.speed = SPEED31; CRS4.speed = SPEED4; CRS3.speed = SPEED3;
 </script>
 
 <script>
@@ -7374,7 +8532,7 @@ function runSpeed() {
   if (CUR) CUR.alive = false;
   clearInterval(heroTimer);
   app.innerHTML = ''; window.scrollTo(0, 0);
-  const bank = state.unit === 3 ? SPEED3 : state.unit === 2 ? SPEED2.concat(SPEED2B) : SPEED;
+  const bank = state.unit >= 3 ? CRS.speed : state.unit === 2 ? SPEED2.concat(SPEED2B) : SPEED;
   const qs = shuffle(bank).slice(0, 12);
   let i = 0, right = 0, t0 = Date.now(), timerId;
   const panel = el('div', { class: 'panel' });
@@ -7382,7 +8540,7 @@ function runSpeed() {
   const stepper = el('ol', { class: 'stepper' });
   app.append(el('section', {}, el('div', { class: 'lvl-head', style: '--cc:var(--c4);--cci:var(--c4i)' },
     el('button', { class: 'back', type: 'button', onclick: showHome, html: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Map' }),
-    el('div', { class: 'lvl-title' }, el('p', { class: 'eyeline' }, `Unit ${state.unit || 1} · all ${state.unit === 3 ? 'questions' : 'chapters'}`), el('h2', {}, 'Speed round')),
+    el('div', { class: 'lvl-title' }, el('p', { class: 'eyeline' }, `Unit ${state.unit || 1} · all ${state.unit >= 3 ? 'questions' : 'chapters'}`), el('h2', {}, 'Speed round')),
     timer, stepper),
     el('div', { class: 'lvl-body', style: 'grid-template-columns:1fr' }, panel)));
   timerId = setInterval(() => (timer.textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's'), 100);
@@ -7412,7 +8570,7 @@ function runSpeed() {
     clearInterval(timerId); alive.v = false;
     const secs = (Date.now() - t0) / 1000;
     const score = right * 10 - Math.round(secs / 2);
-    const bk = state.unit === 3 ? 'speedBest3' : state.unit === 2 ? 'speedBest2' : 'speedBest';
+    const bk = state.unit >= 3 ? CRS.speedKey : state.unit === 2 ? 'speedBest2' : 'speedBest';
     if (score > (state[bk] || 0)) { state[bk] = score; save(); }
     if (right >= qs.length - 1) { Sound.win(); confetti(); }
     const wrap = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
@@ -7436,19 +8594,23 @@ function showHome() {
   app.innerHTML = ''; window.scrollTo(0, 0);
   const home = el('div', { class: 'home' });
   const U = state.unit || 1;
-  CRS = U === 3 ? CRS3 : CRS2;
+  CRS = U === 4 ? CRS4 : U === 3 ? (state.u3sec === '34' ? CRS3 : CRS31) : CRS2;
   const mine = unitLevels(U);
   const firstOpen = mine.find(l => !state.stars[l.id]) || mine[0];
   const doneCount = mine.filter(l => state.stars[l.id]).length;
-  const unitSwitch = el('div', { class: 'seg', style: 'margin-bottom:18px' }, [1, 2, 3].map(u => {
-    const b = el('button', { type: 'button', 'aria-pressed': String(U === u) }, ['', 'Unit 1: functions', 'Unit 2: graphs', 'Unit 3: solving'][u]);
+  const unitSwitch = el('div', { class: 'seg', style: 'margin-bottom:18px' }, [1, 2, 3, 4].map(u => {
+    const b = el('button', { type: 'button', 'aria-pressed': String(U === u) }, ['', 'Unit 1: functions', 'Unit 2: graphs', 'Unit 3: solving', 'Unit 4: polynomials'][u]);
     b.onclick = () => { if (state.unit === u) return; state.unit = u; save(); showHome(); };
     return b;
   }));
-  const PM = (U === 2 && state.u2mode === 'practice') || U === 3;
+  const PM = (U === 2 && state.u2mode === 'practice') || U >= 3;
   const modeSwitch = U === 2 ? el('div', { class: 'seg', style: 'margin:-6px 0 18px', role: 'group', 'aria-label': 'Learn or practice' }, [['learn', 'Learn'], ['practice', 'Practice']].map(([k, lab]) => {
     const b = el('button', { type: 'button', 'aria-pressed': String((state.u2mode || 'learn') === k) }, lab);
     b.onclick = () => { if ((state.u2mode || 'learn') === k) return; state.u2mode = k; save(); showHome(); };
+    return b;
+  })) : U === 3 ? el('div', { class: 'seg', style: 'margin:-6px 0 18px', role: 'group', 'aria-label': 'Which quiz' }, [['31', 'Quiz 3.1–3.3'], ['34', 'Quiz 3.4–3.7']].map(([k, lab]) => {
+    const b = el('button', { type: 'button', 'aria-pressed': String((state.u3sec || '31') === k) }, lab);
+    b.onclick = () => { if ((state.u3sec || '31') === k) return; state.u3sec = k; save(); showHome(); };
     return b;
   })) : null;
   const upNext = PM ? nextUp() : null;
@@ -7458,30 +8620,30 @@ function showHome() {
   const cap = el('p', { class: 'hero-cap m' });
   const chapPills = el('div', { class: 'chaps' }, CHAPTERS.map(c => el('span', { style: `--cc:var(--${c.c})`, 'data-ch': c.id }, c.title)));
   home.append(el('section', { class: 'hero' },
-    el('div', {}, unitSwitch, modeSwitch, el('h1', {}, 'Algebraic', el('span', {}, U === 1 ? 'Unit 1 Test Review' : U === 3 ? 'Unit 3: solving' : PM ? 'Master the quiz' : 'Unit 2: graphs')),
+    el('div', {}, unitSwitch, modeSwitch, el('h1', {}, 'Algebraic', el('span', {}, U === 1 ? 'Unit 1 Test Review' : U === 3 ? 'Unit 3: solving' : U === 4 ? 'Unit 4: polynomials' : PM ? 'Master the quiz' : 'Unit 2: graphs')),
       el('p', { class: 'hero-lede' }, U === 1
         ? 'Every question on the review, rebuilt as something you actually do. Six chapters, ordered so each one sets up the next.'
-        : U === 3 ? 'Quiz Review 3.4–3.7: completing the square, the quadratic formula, the discriminant and sign charts. Every question, learned until you can do it perfectly.'
+        : U >= 3 ? CRS.heroLede
         : PM ? 'The four questions from Quiz 2.1–2.2, learned one at a time until you can do every part perfectly.'
         : 'Piecewise graphs, reading graphs by eye, and all of quadratics: three forms, vertices, and every key characteristic.'),
       U === 1 ? chapPills : null,
       PM ? el('div', { class: 'actions' },
-          el('button', { class: 'btn primary', type: 'button', onclick: goNext }, `${upNext.id === 'q1' && upNext.step === 'watch' ? 'Start' : 'Continue'}: ${nextLabel(upNext)}`),
+          el('button', { class: 'btn primary', type: 'button', onclick: goNext }, `${upNext.id === CRS.ids[0] && upNext.step === 'watch' ? 'Start' : 'Continue'}: ${nextLabel(upNext)}`),
           el('button', { class: 'btn ghost', type: 'button', onclick: () => startFinal() }, 'Take the final quiz'),
-          U === 3 ? el('button', { class: 'btn ghost', type: 'button', onclick: runSpeed }, 'Speed round') : null)
+          U >= 3 ? el('button', { class: 'btn ghost', type: 'button', onclick: runSpeed }, 'Speed round') : null)
         : el('div', { class: 'actions' },
           el('button', { class: 'btn primary', type: 'button', onclick: () => openLevel(firstOpen.id) }, doneCount ? 'Continue' : U === 1 ? 'Start chapter 1' : 'Start Unit 2'),
           el('button', { class: 'btn ghost', type: 'button', onclick: U === 1 ? runTest : runSpeed }, U === 1 ? 'Practice test' : 'Speed round'))),
     el('div', { class: 'sheetwrap' }, el('div', { class: 'sheet' }, host, cap))));
   const hg = new Graph(host, 10);
-  if (U === 3) {
+  if (U >= 3) {
     let hi3 = -1;
     const htick = () => {
-      hi3 = (hi3 + 1) % U3_HERO.length;
-      const d = U3_HERO[hi3], D = d.B * d.B - 4 * d.A * d.C;
-      hg.reset(); hg.setFn('m', x => d.A * x * x + d.B * x + d.C, 'curve-main');
+      hi3 = (hi3 + 1) % CRS.hero.length;
+      const d = CRS.hero[hi3];
+      hg.reset(); hg.setFn('m', d.fn, 'curve-main');
       if (!RM) hg.drawIn('m', 900);
-      if (D >= 0) u3Roots(hg, [(-d.B - Math.sqrt(D)) / (2 * d.A), (-d.B + Math.sqrt(D)) / (2 * d.A)]);
+      u3Roots(hg, d.roots);
       cap.innerHTML = d.cap;
     };
     htick();
@@ -7632,6 +8794,23 @@ function buildRules() {
     ['Discriminant', `${M('b^2 - 4ac')}: positive means two real (perfect square → rational, otherwise irrational). Zero means one real. Negative means two imaginary.`],
     ['On a graph', 'Real solutions are where the parabola meets the x-axis: crosses twice, touches once, or never.'],
     ['Sign charts', 'Get 0 on one side, find the zeros, test a number in each region, keep the regions with the sign you want. ≤ and ≥ get [ ], < and > get ( ).']
+  ]);
+  sec('c3', 'Unit 3 — factoring, complex numbers, square roots', [
+    ['Zero product property', `If ${M('A · B = 0')}, then ${M('A = 0')} or ${M('B = 0')}. Get 0 on one side, factor, set each factor to 0.`],
+    ['Factoring', `Take out the GCF first. For ${M('x^2 + bx + c')}: two numbers that multiply to c and add to b. When a ≠ 1: multiply a·c, split the middle, group.`],
+    ['Complex numbers', `${mh(`<i>i</i> = ${radH(MINUS + '1')}`)}, ${mh('<i>i</i><sup>2</sup> = −1')}. Add real to real and i to i. A minus before brackets flips every sign inside.`],
+    ['Multiplying', 'FOIL, then turn every i² into −1 and combine.'],
+    ['Powers of i', 'They repeat every 4: i, −1, −i, 1. Divide the power by 4 and use the remainder.'],
+    ['Square roots', 'Get the square alone, square-root both sides with ±, simplify. A negative under the root gives i.']
+  ]);
+  sec('c6', 'Unit 4 — polynomials', [
+    ['Degree and standard form', 'Standard form: highest power first. Degree: the highest power.'],
+    ['Adding and subtracting', 'Combine like terms (same power). Subtracting a bracket flips every sign inside it.'],
+    ['Multiplying', 'Every term times every term: multiply the numbers, add the powers, then combine. Three brackets: two at a time.'],
+    ['Special products', `${mh('(<i>a</i> − <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>')}. ${mh('(<i>a</i> − <i>bi</i>)(<i>a</i> + <i>bi</i>) = <i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>')}.`],
+    ['Dividing by a monomial', 'One fraction per term: divide the numbers, subtract the powers.'],
+    ['Synthetic division', 'Dividing by x − r: put r in the box. Bring down, multiply by r, add, repeat. Last number = remainder.'],
+    ['Long division', `Divide the first terms, multiply back, subtract, repeat. Write a remainder as ${mh(`+ ${frH('<i>r</i>', 'divisor')}`)}.`]
   ]);
   sec('c6', 'Series and sums', [
     ['Sigma', `Bottom is where to start, top is where to stop, right side is the rule. Terms ${M('=')} top ${MINUS} bottom ${M('+ 1')}.`],

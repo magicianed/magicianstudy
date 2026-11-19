@@ -6,7 +6,7 @@ Three browser study games, hosted with GitHub Pages. No build step, no dependenc
 
 | Game | Subject | Path |
 | --- | --- | --- |
-| **Algebraic** | Algebra 2 Honors, Units 1–3 | [`/algebra/`](algebra/) |
+| **Algebraic** | Algebra 2 Honors, Units 1–4 | [`/algebra/`](algebra/) |
 | **Periodic Study** | Chemistry, the periodic table | [`/chemistry/`](chemistry/) |
 | **Handshake** | Cybersecurity, Unit 4: Layer 4 protocols + DNS | [`/network/`](network/) |
 
@@ -29,14 +29,22 @@ Every question from the Unit 1 and Unit 2 review sheets, rebuilt as levels you w
 
   After that comes the **final quiz** (all four real questions, no hints, every part right; missed parts come back on their own), then endless **keep sharp** twins. Domains, ranges and intervals are typed with real brackets, like on paper. When you graph, your table sits right under the point box and each row ticks off as you plot it. Coordinates are shown as decimals (2.5, not 5/2).
 
-**Unit 3: solving** — every question on Quiz Review 3.4–3.7, on the same master-the-quiz path (Watch → Together → Twin → Prove it, then a final quiz and keep sharp):
+**Unit 3: solving** has two sections, picked at the top of the page. Both use the same master-the-quiz path (Watch → Together → Twin → Prove it, then a final quiz and keep sharp).
+
+*Quiz 3.1–3.3* covers all 18 questions, grouped by method: factoring with the zero product property (a = 1, common factor first, a ≠ 1 with the a·c method), adding, subtracting and multiplying complex numbers, powers of i, and solving with square roots, including imaginary answers. Complex answers are typed naturally, like `13 - i`.
+
+*Quiz 3.4–3.7* covers every question, checked against the answer key:
 
 - Questions 1–2: completing the square (with a = 1, then dividing by a first), ending in simplified radicals like 2 ± 4√3
 - Questions 3–4: the quadratic formula, including an imaginary answer like (−1 ± i√13)/2
 - Question 5: counting real solutions from a graph, with the explanation
+- Question 6: which transformation leaves a parabola with no real solutions
+- Question 7: what guarantees no solutions when the vertex is in a given quadrant
 - Question 8: the discriminant and the number and type of solutions (rational, irrational, one, imaginary)
 - Question 9: quadratic inequalities with a sign chart, answered in interval notation
-- Bonus: deriving the quadratic formula one line at a time
+- Question 10: deriving the quadratic formula one line at a time
+
+**Unit 4: polynomials** covers all 13 questions on Summative Quiz Review 4.1–4.3: degree and standard form, adding and subtracting, multiplying (with a fill-in grid, then three factors and cubes), special products like (5x³ − y)² and (2 − 3i)(2 + 3i), dividing by a monomial, synthetic division (filled in as the actual table), and long division round by round, with remainders written as r(x)/b(x).
 
 The walk-throughs draw each equation's parabola (squashed to fit when it's tall) so the algebra always lines up with where it crosses the x-axis. Unit 3 also has its own speed round and cheat-sheet section.
 
