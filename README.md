@@ -1,6 +1,6 @@
 # magicianstudy
 
-Three browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
+Four browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
 
 **Live site:** https://magicianed.github.io/magicianstudy/
 
@@ -9,6 +9,7 @@ Three browser study games, hosted with GitHub Pages. No build step, no dependenc
 | **Algebraic** | Algebra 2 Honors, Units 1–4 | [`/algebra/`](algebra/) |
 | **Periodic Study** | Chemistry, the periodic table | [`/chemistry/`](chemistry/) |
 | **Handshake** | Cybersecurity, Unit 4: Layer 4 protocols + DNS | [`/network/`](network/) |
+| **Fahrenheit 451** | English, Part Three (pages 138–158) | [`/english/`](english/) |
 
 ## Algebraic
 
@@ -89,6 +90,10 @@ Follows the Unit 4 study guide (Form A): Part I is the Transport Layer, Part II 
 | Spoofing and defenses | **Poison Patrol**: Seal (DNSSEC) the forged answers, Tunnel (DoH/DoT) the snoopers |
 
 Then the **final exam**: 22 mixed questions and the TCP vs UDP short answer (build the comparison table, then write it with a live checklist of what a full-credit answer needs). The study guide's self-check list ticks itself off as you pass each stop.
+
+## Fahrenheit 451
+
+A quiz for Part Three, pages 138–158. *Quick quiz* runs the 8 essential questions, then shows a review of every miss with a button to retry only those. *Endless practice* draws from all 14 topics, words each question differently, shuffles the answers and brings back the topics you miss more often. Every answer explains why, and a *What happens here* note says where it happens in the book. All of this is written as plain-language summaries, not quotes. Keys: A–D or 1–4 to answer, Enter to continue, Esc for the menu.
 
 ## Running locally
 

@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fahrenheit 451 · Study</title>
+<meta name="description" content="Fahrenheit 451, Part Three, pages 138–158: a quick quiz and endless practice that brings back what you miss.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* a quiet dark page with one warm accent: the ember */
+:root {
+  --bg: #0c0d10; --bg2: #121419; --card: #16181e; --card2: #1c1f27; --line: #262a34; --line2: #323745;
+  --ink: #eef0f4; --ink2: #b4bac6; --muted: #7c8493;
+  --ember: #ff7a3d; --ember2: #ffb26b; --ember-bg: rgba(255, 122, 61, .1);
+  --good: #3ecf8e; --good-bg: rgba(62, 207, 142, .1); --bad: #ff5c6c; --bad-bg: rgba(255, 92, 108, .09);
+  --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.3, 1.5, .5, 1);
+  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --serif: 'Newsreader', Georgia, serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(900px 500px at 50% -10%, rgba(255, 122, 61, .09), transparent 70%); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 10px; }
+#embers { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.wrap { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 22px 18px 60px; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; }
+.crumb { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 10px 6px 6px; border-radius: 10px; transition: color .2s, background .2s; }
+.crumb:hover { color: var(--ink); background: var(--card); }
+.crumb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pill { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ember2); background: var(--ember-bg); border: 1px solid rgba(255, 122, 61, .22); padding: 4px 10px; border-radius: 99px; }
+
+/* screens slide in */
+.screen { animation: rise .5s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* home */
+.hero { margin-bottom: 26px; }
+.eyebrow { font-size: 13px; font-weight: 700; color: var(--ember); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 10px; }
+h1 { font-size: clamp(34px, 7vw, 46px); line-height: 1.05; letter-spacing: -.03em; margin: 0; font-weight: 800; }
+h1 em { font-family: var(--serif); font-weight: 500; color: var(--ember2); letter-spacing: -.01em; }
+.lede { color: var(--ink2); margin: 14px 0 0; font-size: 17px; max-width: 34em; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 26px 0; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.stat b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.meter { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ember), var(--ember2)); border-radius: 4px; transition: width 1s var(--ease); }
+.modes { display: grid; gap: 12px; }
+.mode { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 46px 1fr auto; gap: 16px; align-items: center; padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); transition: transform .25s var(--ease), border-color .25s, background .25s; animation: rise .55s var(--ease) both; }
+.mode:nth-child(2) { animation-delay: .07s; }
+.mode:hover { transform: translateY(-2px); border-color: var(--line2); background: var(--card2); }
+.mode:active { transform: scale(.99); }
+.mode .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--ember-bg); color: var(--ember); }
+.mode .ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mode b { display: block; font-size: 17px; font-weight: 700; }
+.mode small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.mode .ic.fill svg { fill: currentColor; stroke: none; }
+.mode .arrow { color: var(--muted); transition: transform .25s var(--ease), color .25s; }
+.mode .arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; display: block; }
+.mode:hover .arrow { transform: translateX(3px); color: var(--ink); }
+.note { color: var(--muted); font-size: 13px; margin-top: 18px; text-align: center; }
+
+/* quiz */
+.qhead { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.qcount { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { flex: 1; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--ember), var(--ember2)); transition: width .5s var(--ease); }
+.streak { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; color: var(--ember2); font-variant-numeric: tabular-nums; }
+.streak svg { width: 15px; height: 15px; fill: currentColor; }
+.streak.bump { animation: bump .45s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.35); } }
+.iconbtn { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); transition: background .2s, color .2s; }
+.iconbtn:hover { background: var(--card); color: var(--ink); }
+.iconbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 26px; box-shadow: 0 20px 50px -30px rgba(0, 0, 0, .8); }
+.qtag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.qtext { font-size: 21px; font-weight: 700; line-height: 1.35; letter-spacing: -.015em; margin: 0 0 22px; }
+.opts { display: grid; gap: 10px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 30px 1fr 22px; gap: 12px; align-items: center; padding: 14px 15px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); font-size: 15.5px; font-weight: 500; line-height: 1.4; color: var(--ink2); transition: transform .2s var(--ease), border-color .2s, background .2s, color .2s, opacity .3s; animation: rise .4s var(--ease) both; }
+.opt:nth-child(2) { animation-delay: .04s; } .opt:nth-child(3) { animation-delay: .08s; } .opt:nth-child(4) { animation-delay: .12s; }
+.opt:hover:not([disabled]) { border-color: var(--line2); background: var(--card2); color: var(--ink); transform: translateY(-1px); }
+.opt:active:not([disabled]) { transform: scale(.985); }
+.opt .key { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line2); font-size: 13px; font-weight: 800; color: var(--muted); transition: all .2s; }
+.opt .mark { width: 22px; height: 22px; opacity: 0; }
+.opt .mark svg { width: 22px; height: 22px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.opt[disabled] { cursor: default; }
+.opt.dim { opacity: .4; }
+.opt.right { border-color: rgba(62, 207, 142, .55); background: var(--good-bg); color: var(--ink); }
+.opt.right .key { background: var(--good); border-color: var(--good); color: #062b1b; }
+.opt.right .mark { opacity: 1; } .opt.right .mark svg { stroke: var(--good); }
+.opt.right .mark path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw .45s .05s var(--ease) forwards; }
+.opt.wrong { border-color: rgba(255, 92, 108, .5); background: var(--bad-bg); color: var(--ink); animation: shake .42s; }
+.opt.wrong .key { background: var(--bad); border-color: var(--bad); color: #2c0509; }
+.opt.wrong .mark { opacity: 1; } .opt.wrong .mark svg { stroke: var(--bad); }
+.opt.pop { animation: pop .45s var(--spring); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes pop { 40% { transform: scale(1.025); } }
+.fb { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .5s var(--ease), opacity .35s, margin .4s var(--ease); }
+.fb.show { max-height: 600px; opacity: 1; margin-top: 18px; }
+.fb-in { border-radius: 16px; padding: 16px 18px; border: 1px solid var(--line); background: var(--bg2); }
+.fb-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.fb.good .fb-title { color: var(--good); } .fb.bad .fb-title { color: var(--bad); }
+.fb-text { color: var(--ink2); font-size: 15px; }
+.where { margin-top: 12px; }
+.where-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--ember2); padding: 4px 0; }
+.where-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: transform .3s var(--ease); }
+.where-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.where-body { overflow: hidden; max-height: 0; transition: max-height .45s var(--ease); }
+.where-body.open { max-height: 300px; }
+.where-in { margin-top: 8px; padding: 12px 14px; border-left: 2px solid var(--ember); background: var(--ember-bg); border-radius: 0 12px 12px 0; font-size: 14.5px; color: var(--ink2); }
+.where-in b { color: var(--ink); font-weight: 700; }
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+.btn { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; text-align: center; padding: 14px 18px; border-radius: 16px; font-weight: 700; font-size: 15.5px; transition: transform .15s var(--ease), background .2s, box-shadow .25s, opacity .3s; }
+.btn.primary { background: var(--ember); color: #1d0a00; box-shadow: 0 8px 24px -10px rgba(255, 122, 61, .7); }
+.btn.primary:hover { background: #ff8a52; box-shadow: 0 10px 28px -8px rgba(255, 122, 61, .8); }
+.btn.ghost { background: var(--card2); color: var(--ink); border: 1px solid var(--line2); }
+.btn.ghost:hover { background: #232733; }
+.btn:active { transform: scale(.98); }
+.btn kbd { font-family: var(--sans); font-size: 11px; font-weight: 700; opacity: .55; margin-left: 8px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 6px; }
+.next-wrap { overflow: hidden; max-height: 0; transition: max-height .4s var(--ease); }
+.next-wrap.show { max-height: 120px; }
+.hint { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 14px; }
+
+/* results */
+.result { text-align: center; padding-top: 6px; }
+.ring { width: 170px; height: 170px; margin: 0 auto 18px; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+.ring .track { stroke: var(--line); }
+.ring .val { stroke: url(#rg); transition: stroke-dashoffset 1.3s var(--ease); }
+.ring .num { position: absolute; inset: 0; display: grid; place-content: center; }
+.ring .num b { font-size: 42px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ring .num span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.result h2 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.result > p { color: var(--ink2); margin: 6px 0 0; }
+.review { text-align: left; margin-top: 24px; display: grid; gap: 10px; }
+.rv { background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; animation: rise .45s var(--ease) both; }
+.rv b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+.rv span { display: block; font-size: 14px; color: var(--good); }
+.rv small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+.allright { margin-top: 20px; color: var(--good); font-weight: 700; }
+
+@media (max-width: 520px) {
+  .wrap { padding: 16px 14px 48px; }
+  .top { margin-bottom: 24px; }
+  .card { padding: 20px 18px; border-radius: 20px; }
+  .qtext { font-size: 19px; }
+  .stat { padding: 12px; } .stat b { font-size: 19px; }
+  .actions { flex-direction: column-reverse; }
+  .btn kbd, .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="wrap">
+  <div class="top">
+    <a class="crumb" href="../"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>All subjects</a>
+    <span class="pill">English</span>
+  </div>
+  <main id="app"></main>
+</div>
+<script>
+'use strict';
+/* Fahrenheit 451, Part Three ("Burning Bright"), pages 138–158.
+   Every explanation and "what happens here" note is a plain-language summary, not a quote from the book. */
+
+const FACTS = [
+  { id: 'scent', core: true,
+    q: ['How does Montag throw the Mechanical Hound off his trail at the river?', 'What does Montag do to hide his scent from the Hound?'],
+    a: 'He changes into Faber’s old clothes, splashes on whiskey, and lets the river carry him away.',
+    d: ['He covers himself in gasoline so the Hound can’t smell him.', 'He hides in an abandoned car until the search moves on.', 'He burns his clothes and rolls in river mud.'],
+    why: 'The Hound hunts by smell. Faber’s clothes and the whiskey hide Montag’s scent, and the river carries him downstream, so the trail ends at the bank.',
+    where: 'Montag reaches the river, gets out of his own clothes, and floats downstream in the dark while the search lights sweep behind him.' },
+  { id: 'fake', core: true,
+    q: ['Why does the TV show an innocent man being caught as “Montag”?', 'What does the government do when it loses Montag?'],
+    a: 'They can’t admit they lost him, so they stage a capture to give viewers an ending.',
+    d: ['The Hound malfunctions and attacks the wrong man by accident.', 'Mildred turns in a stranger to collect a reward.', 'They really believe the man is Montag.'],
+    why: 'The chase is a live show. Losing Montag would make the state look weak, so the Hound kills a random man out on a walk, and the cameras call him Montag.',
+    where: 'At Granger’s camp, the men watch the chase on a small portable TV and see the “capture” of a man who isn’t Montag.' },
+  { id: 'eccl', core: true,
+    q: ['Which book does Montag carry in his memory when he joins Granger’s group?', 'What can Montag offer the Book People?'],
+    a: 'Parts of the Book of Ecclesiastes, and a little of Revelation.',
+    d: ['Plato’s Republic.', 'The complete works of Shakespeare.', 'Walden by Thoreau.'],
+    why: 'Montag has been holding on to pieces of the Bible. Ecclesiastes is the main one, with a bit of Revelation. Granger says that will do.',
+    where: 'When Granger asks what he can offer, Montag first says he has nothing, then remembers the Bible passages he kept.' },
+  { id: 'phoenix', core: true,
+    q: ['What lesson does Granger draw from the Phoenix?', 'How does Granger say people are different from the Phoenix?'],
+    a: 'People burn themselves down too, but unlike the Phoenix, they can remember their mistakes and stop repeating them.',
+    d: ['Fire must be respected rather than feared.', 'Books can never really be destroyed, just like the Phoenix.', 'The government will always rise again from the ashes.'],
+    why: 'The Phoenix burns and is reborn over and over without learning anything. Granger says humans have one advantage: memory. They know what they did wrong.',
+    where: 'After the bombing, Granger tells the story of the Phoenix as the men eat by the fire.' },
+  { id: 'city', core: true,
+    q: ['What happens to the city at the end, and what does the group do?', 'How does the novel end for the city and the Book People?'],
+    a: 'Bombers destroy the city in seconds, and the group heads back toward it to help the survivors rebuild.',
+    d: ['The city falls slowly to a long siege, and the group stays hidden.', 'The people rebel against the firemen, and the group joins the fight.', 'An army takes the city, and the group runs farther away.'],
+    why: 'The war starts and ends almost instantly. With the old city gone, the Book People finally have a reason to come back and share what they remember.',
+    where: 'From the hills, the men watch the jets pass and the city collapse into dust, then turn back toward it.' },
+  { id: 'burn', core: true,
+    q: ['How do the Book People keep books safe?', 'What do Granger’s men do with books after reading them?'],
+    a: 'They memorize them and then burn the paper copies, so nothing can be found on them.',
+    d: ['They bury the books in waterproof boxes by the river.', 'They hide tiny copies in the lining of their coats.', 'They read them out on secret radio broadcasts.'],
+    why: 'A person who has a book in their head can’t be caught with it. Each man becomes a book, waiting until people are ready to hear it again.',
+    where: 'Granger explains how the group works soon after Montag arrives at the campfire.' },
+  { id: 'warm', core: true,
+    q: ['What new thing does Montag realize about fire at Granger’s camp?', 'How does the campfire change Montag’s idea of fire?'],
+    a: 'Fire can give warmth and life, not just destroy.',
+    d: ['Fire is a signal the Book People use to call for help.', 'Fire is a weapon he can use against the firemen.', 'Fire should be avoided at all costs.'],
+    why: 'As a fireman, Montag only ever used fire to burn. Seeing men sitting around a campfire, he understands for the first time that fire can also warm.',
+    where: 'Walking through the woods, Montag spots the campfire and is surprised by how gentle it looks.' },
+  { id: 'tracks', core: true,
+    q: ['How does Montag find Granger’s group after the river?', 'What did Faber tell Montag to follow out of the city?'],
+    a: 'He follows the old railroad tracks, as Faber told him to.',
+    d: ['He follows a radio signal from Faber’s earpiece.', 'He follows the highway until he sees their lights.', 'He waits by the river until they find him.'],
+    why: 'Faber told him the old tracks lead out to where the wandering, educated men live. Montag finds the tracks and walks until he sees the fire.',
+    where: 'After climbing out of the river, Montag walks through the dark woods until he finds the rusted rails.' },
+  { id: 'plato', core: false,
+    q: ['Which book does Granger say he “is”?', 'What book does Granger himself carry in his memory?'],
+    a: 'Plato’s Republic.',
+    d: ['The Book of Ecclesiastes.', 'Gulliver’s Travels.', 'Darwin’s On the Origin of Species.'],
+    why: 'Each man in the group introduces himself as the book he has memorized. Granger is Plato’s Republic.',
+    where: 'Granger introduces the men around the fire one by one, each as a book.' },
+  { id: 'gardener', core: false,
+    q: ['What did Granger’s grandfather believe about a life?', 'What is the point of Granger’s story about his grandfather?'],
+    a: 'Everyone should leave something behind that their hands touched and changed.',
+    d: ['A person should never get attached to anything they can lose.', 'The only thing worth leaving is money for your family.', 'People should live quietly and leave no mark.'],
+    why: 'His grandfather said the difference between someone who just cuts a lawn and a real gardener is in the touching: making something that keeps a part of you.',
+    where: 'Near the end, Granger talks about his grandfather, who was a sculptor.' },
+  { id: 'mirrors', core: false,
+    q: ['What does Granger say they should build first?', 'Why does Granger want a “mirror factory”?'],
+    a: 'A factory of mirrors, so people take a long look at themselves.',
+    d: ['A printing press, so books can be made again.', 'A new fire station run by the Book People.', 'A school where only memorized books are taught.'],
+    why: 'Granger thinks society’s first job is honesty: seeing itself clearly before trying to fix anything.',
+    where: 'Near the end, while the group talks about what comes after the war.' },
+  { id: 'chicago', core: false,
+    q: ['As the bombs fall, where does Montag remember meeting Mildred?', 'What memory finally comes back to Montag about Mildred?'],
+    a: 'Chicago.',
+    d: ['At the firehouse.', 'At Faber’s apartment.', 'On the subway.'],
+    why: 'All book long Montag couldn’t remember where he met his wife. As the city is destroyed, it finally comes back to him: Chicago.',
+    where: 'Montag thinks of Mildred in the city just before and as the bombs hit.' },
+  { id: 'river', core: false,
+    q: ['What does Montag plan to say when they reach the city?', 'Which passage is Montag saving for the walk back to the city?'],
+    a: 'A line from Revelation about the tree of life by the river, with leaves for healing the nations.',
+    d: ['A speech from Plato’s Republic about justice.', 'A poem Clarisse taught him.', 'The rules of the firemen, so no one repeats them.'],
+    why: 'It fits the ending: a river, a tree of life, and healing. Montag is ready to give something back instead of burning it.',
+    where: 'The final pages, as the group starts walking back toward the ruined city.' },
+  { id: 'wait', core: false,
+    q: ['What are the Book People waiting for?', 'Why don’t the Book People fight the government?'],
+    a: 'For society to collapse and be ready to want books again.',
+    d: ['For enough men to storm the firehouses.', 'For the government to pardon them.', 'For Faber to send them a signal by radio.'],
+    why: 'Granger says they aren’t trying to start a war. They keep the books alive and wait until people need them.',
+    where: 'Granger explains their plan to Montag at the camp.' }
+];
+const CORE = FACTS.filter(f => f.core);
+
+/* ---------- saved progress ---------- */
+const KEY = 'f451-p138-v1';
+const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+store.best = store.best || 0; store.bestStreak = store.bestStreak || 0; store.box = store.box || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const mastered = () => FACTS.filter(f => (store.box[f.id] || 0) >= 3).length;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = {
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  flame: '<svg viewBox="0 0 24 24"><path d="M12 2c1 3.5 5 5.6 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.4 2.3-4.6.2 1.6 1 2.6 2.2 2.9C11 8 11.2 5 12 2z"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+};
+/* soft tones, no files */
+let actx = null;
+function tone(f, d = .12, v = .04, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .05);
+  } catch (e) {}
+}
+const sGood = () => { tone(660, .12); tone(990, .18, .035, .08); };
+const sBad = () => tone(200, .22, .05);
+const sWin = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, .035, i * .09));
+
+/* ---------- embers: a few sparks rise from a correct answer ---------- */
+const cv = $('#embers'), cg = cv.getContext('2d');
+let sparks = [], raf = 0;
+function sizeCv() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; cg.setTransform(d, 0, 0, d, 0, 0); }
+sizeCv(); addEventListener('resize', sizeCv);
+function burst(el, n = 18) {
+  if (RM || !el) return;
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) sparks.push({ x: r.left + Math.random() * r.width, y: r.top + r.height / 2 + (Math.random() - .5) * r.height * .6, vx: (Math.random() - .5) * 1.4, vy: -1.2 - Math.random() * 2.2, life: 1, r: 1.2 + Math.random() * 2.2 });
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+function tick() {
+  cg.clearRect(0, 0, innerWidth, innerHeight);
+  sparks = sparks.filter(s => (s.life -= .018) > 0);
+  for (const s of sparks) {
+    s.x += s.vx; s.y += s.vy; s.vy += .02; s.vx *= .99;
+    cg.globalAlpha = s.life; cg.fillStyle = s.life > .6 ? '#ffd29a' : '#ff7a3d';
+    cg.beginPath(); cg.arc(s.x, s.y, s.r * s.life, 0, 6.3); cg.fill();
+  }
+  cg.globalAlpha = 1;
+  raf = sparks.length ? requestAnimationFrame(tick) : 0;
+}
+
+/* ---------- a question from a fact: a random phrasing, shuffled options ---------- */
+function makeQ(f) {
+  const options = shuffle([f.a, ...f.d]);
+  return { f, text: pick(f.q), options, correct: options.indexOf(f.a) };
+}
+
+/* ---------- home ---------- */
+function home() {
+  stopKeys();
+  const m = mastered();
+  app.innerHTML = `<section class="screen">
+    <div class="hero">
+      <p class="eyebrow">Fahrenheit 451 · Part Three</p>
+      <h1>Pages 138–158<br><em>Burning Bright</em></h1>
+      <p class="lede">The escape, the river, the Book People, and the end of the city. Learn it until it sticks.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${store.best}/${CORE.length}</b><span>Best quiz</span></div>
+      <div class="stat"><b>${store.bestStreak}</b><span>Best streak</span></div>
+      <div class="stat"><b>${m}/${FACTS.length}</b><span>Mastered</span><div class="meter"><i id="mm"></i></div></div>
+    </div>
+    <div class="modes">
+      <button class="mode" data-go="quiz"><span class="ic">${ICON.check}</span><span><b>Quick quiz</b><small>${CORE.length} essential questions, then a review of what you missed.</small></span><span class="arrow">${ICON.chev}</span></button>
+      <button class="mode" data-go="endless"><span class="ic fill">${ICON.flame}</span><span><b>Endless practice</b><small>All ${FACTS.length} topics, worded differently each time. Misses come back sooner.</small></span><span class="arrow">${ICON.chev}</span></button>
+    </div>
+    <p class="note">Every explanation is a summary in plain words, not a quote from the book.</p>
+  </section>`;
+  requestAnimationFrame(() => { const mm = $('#mm'); if (mm) mm.style.width = (m / FACTS.length * 100) + '%'; });
+  app.querySelector('[data-go="quiz"]').onclick = () => quiz(shuffle(CORE));
+  app.querySelector('[data-go="endless"]').onclick = endless;
+}
+
+/* ---------- one question on screen ---------- */
+let keyHandler = null;
+function stopKeys() { if (keyHandler) document.removeEventListener('keydown', keyHandler); keyHandler = null; }
+function ask(q, head, onAnswer, onNext, nextLabel) {
+  stopKeys();
+  app.innerHTML = `<section class="screen">
+    ${head}
+    <div class="card">
+      <div class="qtag">${esc(q.f.core ? 'Core question' : 'Deeper detail')}</div>
+      <h2 class="qtext">${esc(q.text)}</h2>
+      <div class="opts" role="group" aria-label="Answers">${q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="key">${'ABCD'[i]}</span><span>${esc(o)}</span><span class="mark">${i === q.correct ? ICON.check : ICON.x}</span></button>`).join('')}</div>
+      <div class="fb" aria-live="polite"><div class="fb-in">
+        <div class="fb-title"></div>
+        <div class="fb-text">${esc(q.f.why)}</div>
+        <div class="where">
+          <button class="where-btn" aria-expanded="false">${ICON.chev}What happens here</button>
+          <div class="where-body"><div class="where-in"><b>In the book:</b> ${esc(q.f.where)}</div></div>
+        </div>
+      </div></div>
+      <div class="next-wrap"><div class="actions"><button class="btn primary" id="next">${nextLabel}<kbd>Enter</kbd></button></div></div>
+    </div>
+    <p class="hint">Press A–D or 1–4 to answer, Enter to continue.</p>
+  </section>`;
+  let done = false;
+  const opts = [...app.querySelectorAll('.opt')], fb = app.querySelector('.fb'), next = $('#next');
+  const wb = app.querySelector('.where-btn');
+  wb.onclick = () => { const o = wb.getAttribute('aria-expanded') !== 'true'; wb.setAttribute('aria-expanded', String(o)); app.querySelector('.where-body').classList.toggle('open', o); };
+  const choose = i => {
+    if (done) return; done = true;
+    const ok = i === q.correct;
+    opts.forEach((b, j) => { b.disabled = true; if (j === q.correct) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); else b.classList.add('dim'); });
+    if (ok) { opts[i].classList.add('pop'); burst(opts[i]); sGood(); } else sBad();
+    fb.className = 'fb show ' + (ok ? 'good' : 'bad');
+    fb.querySelector('.fb-title').innerHTML = ok ? 'Correct' : 'Not quite';
+    app.querySelector('.next-wrap').classList.add('show');
+    onAnswer(ok);
+    setTimeout(() => next.focus({ preventScroll: true }), 60);
+  };
+  opts.forEach((b, i) => (b.onclick = () => choose(i)));
+  next.onclick = () => onNext();
+  keyHandler = e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase(), i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
+    if (!done && i >= 0 && i < opts.length) { e.preventDefault(); choose(i); }
+    else if (done && e.key === 'Enter' && document.activeElement !== next) { e.preventDefault(); onNext(); }
+    else if (e.key === 'Escape') home();
+  };
+  document.addEventListener('keydown', keyHandler);
+}
+const closeBtn = `<button class="iconbtn" aria-label="Back to menu" onclick="home()">${ICON.close}</button>`;
+
+/* ---------- quick quiz ---------- */
+function quiz(list, isRetry) {
+  const total = list.length, missed = [];
+  let i = 0, score = 0;
+  const show = () => {
+    const q = makeQ(list[i]);
+    const head = `<div class="qhead">${closeBtn}<span class="qcount">${isRetry ? 'Retry · ' : ''}${i + 1} / ${total}</span><div class="bar"><i style="width:${i / total * 100}%"></i></div><span class="streak">${score} right</span></div>`;
+    ask(q, head, ok => {
+      if (ok) { score++; store.box[q.f.id] = Math.min(3, (store.box[q.f.id] || 0) + 1); }
+      else { missed.push(q.f); store.box[q.f.id] = 0; }
+      save();
+      const s = app.querySelector('.streak'); s.textContent = `${score} right`;
+      app.querySelector('.bar i').style.width = ((i + 1) / total * 100) + '%';
+    }, () => { i++; i < total ? show() : results(score, total, missed, isRetry); }, i === total - 1 ? 'See results' : 'Next question');
+  };
+  show();
+}
+function results(score, total, missed, isRetry) {
+  stopKeys();
+  if (!isRetry && score > store.best) { store.best = score; save(); }
+  const pct = Math.round(score / total * 100), C = 2 * Math.PI * 74;
+  const title = pct === 100 ? 'Perfect.' : pct >= 80 ? 'Nearly there.' : pct >= 50 ? 'Good start.' : 'Keep going.';
+  app.innerHTML = `<section class="screen"><div class="card result">
+    <div class="ring"><svg viewBox="0 0 170 170"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ffb26b"/></linearGradient></defs>
+      <circle class="track" cx="85" cy="85" r="74"/><circle class="val" cx="85" cy="85" r="74" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+      <div class="num"><b id="pc">0%</b><span>${score} of ${total}</span></div></div>
+    <h2>${title}</h2>
+    <p>${missed.length ? `Here’s what to look at again.` : 'You got every one.'}</p>
+    ${missed.length ? `<div class="review">${missed.map((f, k) => `<div class="rv" style="animation-delay:${.15 + k * .06}s"><b>${esc(f.q[0])}</b><span>${esc(f.a)}</span><small>${esc(f.why)}</small></div>`).join('')}</div>` : '<p class="allright">Try endless practice to lock in the deeper details.</p>'}
+    <div class="actions">
+      <button class="btn ghost" id="menu">Menu</button>
+      ${missed.length ? `<button class="btn primary" id="again">Retry the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : `<button class="btn primary" id="again">Play again</button>`}
+    </div>
+  </div></section>`;
+  requestAnimationFrame(() => setTimeout(() => { const v = app.querySelector('.ring .val'); if (v) v.style.strokeDashoffset = C * (1 - pct / 100); }, 80));
+  /* count the percentage up alongside the ring */
+  const pc = $('#pc'), t0 = performance.now();
+  const count = t => { const u = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - u, 3); pc.textContent = Math.round(pct * e) + '%'; if (u < 1) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  if (pct >= 80) { sWin(); setTimeout(() => burst(app.querySelector('.ring'), 40), 900); }
+  $('#menu').onclick = home;
+  $('#again').onclick = () => missed.length ? quiz(shuffle(missed), true) : quiz(shuffle(CORE));
+  keyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); $('#again').click(); } else if (e.key === 'Escape') home(); };
+  document.addEventListener('keydown', keyHandler);
+}
+
+/* ---------- endless: weaker topics come up more often, never the same one twice in a row ---------- */
+function endless() {
+  let streak = 0, n = 0, last = null;
+  const draw = () => {
+    const pool = FACTS.filter(f => f !== last);
+    const w = pool.map(f => 4 - Math.min(3, store.box[f.id] || 0));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < pool.length; k++) { r -= w[k]; if (r <= 0) return pool[k]; }
+    return pool[pool.length - 1];
+  };
+  const show = () => {
+    const f = draw(); last = f; n++;
+    const q = makeQ(f), m = mastered();
+    const head = `<div class="qhead">${closeBtn}<span class="qcount">#${n}</span><div class="bar"><i style="width:${m / FACTS.length * 100}%"></i></div><span class="streak">${ICON.flame}<span>${streak}</span></span></div>`;
+    ask(q, head, ok => {
+      const s = app.querySelector('.streak');
+      if (ok) { streak++; store.box[f.id] = Math.min(3, (store.box[f.id] || 0) + 1); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+      else { streak = 0; store.box[f.id] = 0; }
+      if (streak > store.bestStreak) store.bestStreak = streak;
+      save();
+      s.lastChild.textContent = streak;
+      app.querySelector('.bar i').style.width = (mastered() / FACTS.length * 100) + '%';
+    }, show, 'Next question');
+  };
+  show();
+}
+
+home();
+</script>
+</body>
+</html>
