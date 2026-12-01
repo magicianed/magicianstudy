@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fahrenheit 451 · Study</title>
-<meta name="description" content="Fahrenheit 451, Part Three, pages 138–158: a quick quiz and endless practice that brings back what you miss.">
+<meta name="description" content="Fahrenheit 451, Part Three, pages 124–152: a quick quiz and endless practice that brings back what you miss.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,500&display=swap" rel="stylesheet">
@@ -185,116 +185,104 @@ h1 em { font-family: var(--serif); font-weight: 500; color: var(--ember2); lette
 </div>
 <script>
 'use strict';
-/* Fahrenheit 451, Part Three ("Burning Bright"), pages 138–158.
+/* Fahrenheit 451, Part Three ("Burning Bright"), pages 124–152.
    Every explanation and "what happens here" note is a plain-language summary, not a quote from the book. */
 
 const FACTS = [
+  { id: 'car', core: true,
+    q: ['What happens when Montag runs across the wide, empty boulevard?', 'Why does Montag throw himself flat in the street?'],
+    a: 'A car full of kids speeds at him, trying to run him down for fun.',
+    d: ['A police car spots him and chases him.', 'The Mechanical Hound corners him in the street.', 'Firemen recognize him and call in the alarm.'],
+    why: 'The driver swerves at him on purpose, as a game. Montag wonders if kids like these are the ones who killed Clarisse.' },
+  { id: 'black', core: true,
+    q: ['What does Montag do at fireman Black’s house?', 'How does Montag strike back at the firemen while he escapes?'],
+    a: 'He hides books in Black’s house and calls in an alarm, so the firemen burn one of their own.',
+    d: ['He sets Black’s house on fire himself.', 'He warns Black’s family to leave before the firemen come.', 'He steals Black’s uniform as a disguise.'],
+    why: 'Montag turns the system on itself: a fireman’s house will be caught with books and burned.' },
+  { id: 'stlouis', core: true,
+    q: ['What is Faber’s plan once Montag leaves?', 'Where is Faber going after Montag runs?'],
+    a: 'He’ll take a bus to St. Louis to find a retired printer and start printing books.',
+    d: ['He’ll turn himself in to protect Montag.', 'He’ll hide with Granger’s group by the river.', 'He’ll stay home and keep guiding Montag through the earpiece.'],
+    why: 'Faber decides to act instead of waiting. A printer in St. Louis means they could start making books again.' },
+  { id: 'doors', core: false,
+    q: ['What does the TV announcer tell everyone in the city to do?', 'How does the TV get the whole city to help hunt Montag?'],
+    a: 'Everyone should go to their door or window and look out at the same moment.',
+    d: ['Everyone should stay inside and lock their doors.', 'Everyone should call the firehouse with any tips.', 'Everyone should turn off their lights.'],
+    why: 'The chase is a show, and the audience becomes part of it: thousands of people at their doors at once, hoping to spot him.' },
   { id: 'scent', core: true,
     q: ['How does Montag throw the Mechanical Hound off his trail at the river?', 'What does Montag do to hide his scent from the Hound?'],
     a: 'He changes into Faber’s old clothes, splashes on whiskey, and lets the river carry him away.',
     d: ['He covers himself in gasoline so the Hound can’t smell him.', 'He hides in an abandoned car until the search moves on.', 'He burns his clothes and rolls in river mud.'],
-    why: 'The Hound hunts by smell. Faber’s clothes and the whiskey hide Montag’s scent, and the river carries him downstream, so the trail ends at the bank.',
-    where: 'Montag reaches the river, gets out of his own clothes, and floats downstream in the dark while the search lights sweep behind him.' },
-  { id: 'fake', core: true,
-    q: ['Why does the TV show an innocent man being caught as “Montag”?', 'What does the government do when it loses Montag?'],
-    a: 'They can’t admit they lost him, so they stage a capture to give viewers an ending.',
-    d: ['The Hound malfunctions and attacks the wrong man by accident.', 'Mildred turns in a stranger to collect a reward.', 'They really believe the man is Montag.'],
-    why: 'The chase is a live show. Losing Montag would make the state look weak, so the Hound kills a random man out on a walk, and the cameras call him Montag.',
-    where: 'At Granger’s camp, the men watch the chase on a small portable TV and see the “capture” of a man who isn’t Montag.' },
-  { id: 'eccl', core: true,
-    q: ['Which book does Montag carry in his memory when he joins Granger’s group?', 'What can Montag offer the Book People?'],
-    a: 'Parts of the Book of Ecclesiastes, and a little of Revelation.',
-    d: ['Plato’s Republic.', 'The complete works of Shakespeare.', 'Walden by Thoreau.'],
-    why: 'Montag has been holding on to pieces of the Bible. Ecclesiastes is the main one, with a bit of Revelation. Granger says that will do.',
-    where: 'When Granger asks what he can offer, Montag first says he has nothing, then remembers the Bible passages he kept.' },
-  { id: 'phoenix', core: true,
-    q: ['What lesson does Granger draw from the Phoenix?', 'How does Granger say people are different from the Phoenix?'],
-    a: 'People burn themselves down too, but unlike the Phoenix, they can remember their mistakes and stop repeating them.',
-    d: ['Fire must be respected rather than feared.', 'Books can never really be destroyed, just like the Phoenix.', 'The government will always rise again from the ashes.'],
-    why: 'The Phoenix burns and is reborn over and over without learning anything. Granger says humans have one advantage: memory. They know what they did wrong.',
-    where: 'After the bombing, Granger tells the story of the Phoenix as the men eat by the fire.' },
-  { id: 'city', core: true,
-    q: ['What happens to the city at the end, and what does the group do?', 'How does the novel end for the city and the Book People?'],
-    a: 'Bombers destroy the city in seconds, and the group heads back toward it to help the survivors rebuild.',
-    d: ['The city falls slowly to a long siege, and the group stays hidden.', 'The people rebel against the firemen, and the group joins the fight.', 'An army takes the city, and the group runs farther away.'],
-    why: 'The war starts and ends almost instantly. With the old city gone, the Book People finally have a reason to come back and share what they remember.',
-    where: 'From the hills, the men watch the jets pass and the city collapse into dust, then turn back toward it.' },
-  { id: 'burn', core: true,
-    q: ['How do the Book People keep books safe?', 'What do Granger’s men do with books after reading them?'],
-    a: 'They memorize them and then burn the paper copies, so nothing can be found on them.',
-    d: ['They bury the books in waterproof boxes by the river.', 'They hide tiny copies in the lining of their coats.', 'They read them out on secret radio broadcasts.'],
-    why: 'A person who has a book in their head can’t be caught with it. Each man becomes a book, waiting until people are ready to hear it again.',
-    where: 'Granger explains how the group works soon after Montag arrives at the campfire.' },
+    why: 'The Hound hunts by smell. Faber’s clothes and the whiskey hide Montag’s scent, and the river carries him downstream, so the trail ends at the bank.' },
+  { id: 'never', core: false,
+    q: ['As he floats down the river, what does Montag decide?', 'What does Montag realize while drifting in the river?'],
+    a: 'He will never burn again.',
+    d: ['He will go back for Mildred.', 'He will turn himself in once he’s safe.', 'He will become a fireman again under a new name.'],
+    why: 'Floating in the quiet dark, Montag thinks about the sun burning every day and knows he is done with burning for good.' },
+  { id: 'tracks', core: false,
+    q: ['How does Montag find Granger’s group after the river?', 'What did Faber tell Montag to follow out of the city?'],
+    a: 'He follows the old railroad tracks, as Faber told him to.',
+    d: ['He follows a radio signal from Faber’s earpiece.', 'He follows the highway until he sees their lights.', 'He waits by the river until they find him.'],
+    why: 'Faber told him the old tracks lead out to where the wandering, educated men live. Montag finds the tracks and walks until he sees the fire.' },
   { id: 'warm', core: true,
     q: ['What new thing does Montag realize about fire at Granger’s camp?', 'How does the campfire change Montag’s idea of fire?'],
     a: 'Fire can give warmth and life, not just destroy.',
     d: ['Fire is a signal the Book People use to call for help.', 'Fire is a weapon he can use against the firemen.', 'Fire should be avoided at all costs.'],
-    why: 'As a fireman, Montag only ever used fire to burn. Seeing men sitting around a campfire, he understands for the first time that fire can also warm.',
-    where: 'Walking through the woods, Montag spots the campfire and is surprised by how gentle it looks.' },
-  { id: 'tracks', core: true,
-    q: ['How does Montag find Granger’s group after the river?', 'What did Faber tell Montag to follow out of the city?'],
-    a: 'He follows the old railroad tracks, as Faber told him to.',
-    d: ['He follows a radio signal from Faber’s earpiece.', 'He follows the highway until he sees their lights.', 'He waits by the river until they find him.'],
-    why: 'Faber told him the old tracks lead out to where the wandering, educated men live. Montag finds the tracks and walks until he sees the fire.',
-    where: 'After climbing out of the river, Montag walks through the dark woods until he finds the rusted rails.' },
+    why: 'As a fireman, Montag only ever used fire to burn. Seeing men sitting around a campfire, he understands for the first time that fire can also warm.' },
+  { id: 'drink', core: true,
+    q: ['What does Granger give Montag soon after he arrives?', 'Why does Granger hand Montag a small bottle to drink?'],
+    a: 'A drink that changes the chemistry of his sweat, so the Hound can’t track him.',
+    d: ['Whiskey to warm him up after the river.', 'Medicine for the leg the Hound stung.', 'Something to help him sleep.'],
+    why: 'Changing Montag’s body chemistry changes his scent, so it no longer matches the one the Hound was given.' },
+  { id: 'burn', core: false,
+    q: ['How do the Book People keep books safe?', 'What do Granger’s men do with books after reading them?'],
+    a: 'They memorize them and then burn the paper copies, so nothing can be found on them.',
+    d: ['They bury the books in waterproof boxes by the river.', 'They hide tiny copies in the lining of their coats.', 'They read them out on secret radio broadcasts.'],
+    why: 'A person who has a book in their head can’t be caught with it. Each man becomes a book, waiting until people are ready to hear it again.' },
+  { id: 'fake', core: true,
+    q: ['Why does the TV show an innocent man being caught as “Montag”?', 'What does the government do when it loses Montag?'],
+    a: 'They can’t admit they lost him, so they stage a capture to give viewers an ending.',
+    d: ['The Hound malfunctions and attacks the wrong man by accident.', 'Mildred turns in a stranger to collect a reward.', 'They really believe the man is Montag.'],
+    why: 'The chase is a live show. Losing Montag would make the state look weak, so the Hound kills a random man out on a walk, and the cameras call him Montag.' },
   { id: 'plato', core: false,
     q: ['Which book does Granger say he “is”?', 'What book does Granger himself carry in his memory?'],
     a: 'Plato’s Republic.',
     d: ['The Book of Ecclesiastes.', 'Gulliver’s Travels.', 'Darwin’s On the Origin of Species.'],
-    why: 'Each man in the group introduces himself as the book he has memorized. Granger is Plato’s Republic.',
-    where: 'Granger introduces the men around the fire one by one, each as a book.' },
-  { id: 'gardener', core: false,
-    q: ['What did Granger’s grandfather believe about a life?', 'What is the point of Granger’s story about his grandfather?'],
-    a: 'Everyone should leave something behind that their hands touched and changed.',
-    d: ['A person should never get attached to anything they can lose.', 'The only thing worth leaving is money for your family.', 'People should live quietly and leave no mark.'],
-    why: 'His grandfather said the difference between someone who just cuts a lawn and a real gardener is in the touching: making something that keeps a part of you.',
-    where: 'Near the end, Granger talks about his grandfather, who was a sculptor.' },
-  { id: 'mirrors', core: false,
-    q: ['What does Granger say they should build first?', 'Why does Granger want a “mirror factory”?'],
-    a: 'A factory of mirrors, so people take a long look at themselves.',
-    d: ['A printing press, so books can be made again.', 'A new fire station run by the Book People.', 'A school where only memorized books are taught.'],
-    why: 'Granger thinks society’s first job is honesty: seeing itself clearly before trying to fix anything.',
-    where: 'Near the end, while the group talks about what comes after the war.' },
-  { id: 'chicago', core: false,
-    q: ['As the bombs fall, where does Montag remember meeting Mildred?', 'What memory finally comes back to Montag about Mildred?'],
-    a: 'Chicago.',
-    d: ['At the firehouse.', 'At Faber’s apartment.', 'On the subway.'],
-    why: 'All book long Montag couldn’t remember where he met his wife. As the city is destroyed, it finally comes back to him: Chicago.',
-    where: 'Montag thinks of Mildred in the city just before and as the bombs hit.' },
-  { id: 'river', core: false,
-    q: ['What does Montag plan to say when they reach the city?', 'Which passage is Montag saving for the walk back to the city?'],
-    a: 'A line from Revelation about the tree of life by the river, with leaves for healing the nations.',
-    d: ['A speech from Plato’s Republic about justice.', 'A poem Clarisse taught him.', 'The rules of the firemen, so no one repeats them.'],
-    why: 'It fits the ending: a river, a tree of life, and healing. Montag is ready to give something back instead of burning it.',
-    where: 'The final pages, as the group starts walking back toward the ruined city.' },
+    why: 'Each man in the group introduces himself as the book he has memorized. Granger is Plato’s Republic.' },
   { id: 'wait', core: false,
     q: ['What are the Book People waiting for?', 'Why don’t the Book People fight the government?'],
     a: 'For society to collapse and be ready to want books again.',
     d: ['For enough men to storm the firehouses.', 'For the government to pardon them.', 'For Faber to send them a signal by radio.'],
-    why: 'Granger says they aren’t trying to start a war. They keep the books alive and wait until people need them.',
-    where: 'Granger explains their plan to Montag at the camp.' }
+    why: 'Granger says they aren’t trying to start a war. They keep the books alive and wait until people need them.' },
+  { id: 'eccl', core: true,
+    q: ['Which book does Montag carry in his memory when he joins Granger’s group?', 'What can Montag offer the Book People?'],
+    a: 'Parts of the Book of Ecclesiastes, and a little of Revelation.',
+    d: ['Plato’s Republic.', 'The complete works of Shakespeare.', 'Walden by Thoreau.'],
+    why: 'Montag has been holding on to pieces of the Bible. Ecclesiastes is the main one, with a bit of Revelation. Granger says that will do.' }
 ];
 const CORE = FACTS.filter(f => f.core);
 
 /* Each scene retold in plain words (not the book's text), with the sentences that hold the answer
-   marked in hl. pg is where to look in your own copy. */
+   marked in hl. pg is where to look in your own copy: specific pages only where the original
+   question set gave one, otherwise the whole range. */
+const RANGE = '124–152';
 const SCENES = {
+  car: { pg: RANGE, hl: [2], s: ['Montag runs across a huge, empty boulevard in the dark.', 'A car appears out of nowhere and races straight at him.', 'He falls, and the car swerves to try to hit him: kids, running him down for fun.', 'As it speeds off, he wonders if they are the ones who killed Clarisse.'] },
+  black: { pg: RANGE, hl: [1, 2], s: ['Montag slips into the house of Black, a fireman who is out at work.', 'He hides some of his books inside.', 'Then he calls in an alarm from a phone booth.', 'Now the firemen will come to burn the house of one of their own.'] },
+  stlouis: { pg: RANGE, hl: [2, 3], s: ['Montag reaches Faber’s house, worn out and hunted.', 'Faber decides he can’t just sit and wait anymore.', 'He plans to take a bus to St. Louis and find a retired printer.', 'Together they could start printing books again.'] },
+  doors: { pg: RANGE, hl: [2], s: ['The chase is on every TV in the city.', 'The announcer asks everyone watching to help.', 'At a count, every person is to go to their door or window and look out.', 'Montag races through the streets as the doors begin to open.'] },
   scent: { pg: '138–139', hl: [1], s: ['Montag runs from Faber’s house toward the river, with the search closing in behind him.', 'At the water he takes off his own clothes, changes into Faber’s old ones, and splashes himself with whiskey.', 'Then he wades in and lets the current carry him away from the city.', 'Behind him, the search reaches the bank, but his scent ends at the water.'] },
-  fake: { pg: '148', hl: [2, 3], s: ['At the camp, Granger switches on a small portable TV.', 'The chase is still on the air, and the cameras can’t find Montag.', 'Rather than admit he got away, they send the Hound after a man out on a walk.', 'The announcer calls the man Montag, and the hunt “ends” live on screen.'] },
-  eccl: { pg: '151', hl: [2], s: ['Granger asks Montag what he can bring to the group.', 'At first Montag says he has nothing to offer.', 'Then he remembers he is holding on to parts of Ecclesiastes and a little of Revelation.', 'Granger tells him that is enough to be useful.'] },
-  phoenix: { pg: '156', hl: [3], s: ['After the bombing, the men cook breakfast over a small fire.', 'Granger tells them about the Phoenix, a bird that burned itself up and was reborn, again and again.', 'He says people keep burning themselves down the same way.', 'The difference is that people can remember what they did, and choose not to do it again.'] },
-  city: { pg: '153–158', hl: [1, 3], s: ['Jets streak over the city while the men watch from far away.', 'In seconds the bombs fall and the whole city collapses into dust.', 'The blast reaches all the way out and knocks the men flat.', 'When it is over, Granger leads them back toward the ruins to help the people who survived.'] },
-  burn: { pg: '145', hl: [2], s: ['Granger explains how the group stays safe.', 'Each man reads a book until he knows it by heart.', 'Then they burn the paper copy, so nothing can ever be found on them.', 'The books live in their heads until people are ready for them again.'] },
+  never: { pg: RANGE, hl: [2], s: ['Montag drifts in the dark river, away from the noise of the city.', 'He looks at the moon and thinks about the sun, which burns every single day.', 'He realizes he will never burn again.', 'For the first time in a long while, he feels calm.'] },
+  tracks: { pg: RANGE, hl: [0, 2], s: ['Before Montag left, Faber told him to follow the old railroad tracks out of town.', 'After the river, Montag climbs out and wanders through the woods.', 'He finds the rusted rails and follows them through the dark.', 'They lead him to the fire where Granger’s group is waiting.'] },
   warm: { pg: '139', hl: [2, 3], s: ['Walking through the dark woods, Montag sees a campfire ahead.', 'Men are sitting around it, talking quietly and warming their hands.', 'For the first time, Montag sees fire giving warmth instead of destroying.', 'He realizes fire can give, not only take.'] },
-  tracks: { pg: '138–158', hl: [0, 2], s: ['Before Montag left, Faber told him to follow the old railroad tracks out of town.', 'After the river, Montag climbs out and wanders through the woods.', 'He finds the rusted rails and follows them through the dark.', 'They lead him to the fire where Granger’s group is waiting.'] },
-  plato: { pg: '138–158', hl: [2], s: ['Granger introduces the men around the fire one at a time.', 'Each one goes by the book he carries in his memory.', 'Granger says that he himself is Plato’s Republic.', 'The others carry books like Gulliver’s Travels and the writings of Marcus Aurelius.'] },
-  gardener: { pg: '138–158', hl: [1, 2], s: ['Granger talks about his grandfather, who was a sculptor.', 'His grandfather believed everyone should leave something behind: a child, a book, a garden.', 'He said the difference between someone who just cuts lawns and a real gardener is the touching.', 'Granger misses him because he changed everything he touched.'] },
-  mirrors: { pg: '138–158', hl: [1, 2], s: ['Granger talks about what has to happen after the war.', 'He says they should start by building a mirror factory.', 'That way people would take a long look at themselves before rebuilding anything.'] },
-  chicago: { pg: '138–158', hl: [3], s: ['As the bombers pass over, Montag thinks of Mildred, somewhere in the city.', 'He pictures her staring into the TV walls, alone.', 'In that moment, a question he couldn’t answer all book finally answers itself.', 'He remembers: they met in Chicago.'] },
-  river: { pg: '138–158', hl: [2, 3], s: ['The group starts walking back toward the ruined city.', 'Montag goes over the verses he remembers, waiting for the right moment.', 'He decides to save one from Revelation for when they reach the city at noon:', 'a line about the tree of life beside the river, whose leaves heal the nations.'] },
-  wait: { pg: '138–158', hl: [2], s: ['Granger tells Montag their group is not trying to fight anyone.', 'They are waiting for the war to end the world as it is.', 'When people finally want books again, the Book People will be ready to give them back.', 'Until then, the books stay safe in their memories.'] }
+  drink: { pg: RANGE, hl: [2], s: ['Granger welcomes Montag to the fire.', 'He hands him a small bottle and tells him to drink it.', 'It changes the chemistry of his sweat, so his scent won’t match anymore.', 'Even the Hound couldn’t pick up his trail now.'] },
+  burn: { pg: '145', hl: [2], s: ['Granger explains how the group stays safe.', 'Each man reads a book until he knows it by heart.', 'Then they burn the paper copy, so nothing can ever be found on them.', 'The books live in their heads until people are ready for them again.'] },
+  fake: { pg: '148', hl: [2, 3], s: ['At the camp, Granger switches on a small portable TV.', 'The chase is still on the air, and the cameras can’t find Montag.', 'Rather than admit he got away, they send the Hound after a man out on a walk.', 'The announcer calls the man Montag, and the hunt “ends” live on screen.'] },
+  plato: { pg: RANGE, hl: [2], s: ['Granger introduces the men around the fire one at a time.', 'Each one goes by the book he carries in his memory.', 'Granger says that he himself is Plato’s Republic.', 'The others carry books like Gulliver’s Travels and the writings of Marcus Aurelius.'] },
+  wait: { pg: RANGE, hl: [2], s: ['Granger tells Montag their group is not trying to fight anyone.', 'They are waiting for the war to end the world as it is.', 'When people finally want books again, the Book People will be ready to give them back.', 'Until then, the books stay safe in their memories.'] },
+  eccl: { pg: '151', hl: [2], s: ['Granger asks Montag what he can bring to the group.', 'At first Montag says he has nothing to offer.', 'Then he remembers he is holding on to parts of Ecclesiastes and a little of Revelation.', 'Granger tells him that is enough to be useful.'] }
 };
-const pageOf = f => { const p = SCENES[f.id].pg; return p === '138–158' ? 'pp. 138–158' : (p.includes('–') ? 'pp. ' : 'p. ') + p; };
+const pageOf = f => { const p = SCENES[f.id].pg; return p === RANGE ? 'pp. ' + RANGE : (p.includes('–') ? 'pp. ' : 'p. ') + p; };
 
 /* ---------- the scene reader: a page, with the answer marked ---------- */
 let sceneEl = null;
@@ -309,7 +297,7 @@ function openScene(f) {
       <button class="iconbtn" aria-label="Close">${ICON.close}</button></div>
     <div class="paper"><p>${S.s.map((t, i) => S.hl.includes(i) ? `<mark style="animation-delay:${.35 + S.hl.indexOf(i) * .45}s">${esc(t)}</mark>` : esc(t)).join(' ')}</p></div>
     <div class="ans"><span>Correct answer</span>${esc(f.a)}</div>
-    <p class="scene-note">Retold in plain words, not the book’s text. Find the exact wording ${S.pg === '138–158' ? 'in pages 138–158' : 'on ' + esc(pageOf(f))} in your copy.</p>
+    <p class="scene-note">Retold in plain words, not the book’s text. Find the exact wording ${S.pg === RANGE ? 'in pages ' + RANGE : 'on ' + esc(pageOf(f))} in your copy.</p>
     <button class="btn primary scene-close">Back to the question</button>
   </div>`;
   document.body.append(sceneEl);
@@ -328,7 +316,7 @@ function closeScene() {
 }
 
 /* ---------- saved progress ---------- */
-const KEY = 'f451-p138-v1';
+const KEY = 'f451-p124-v1';
 const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
 store.best = store.best || 0; store.bestStreak = store.bestStreak || 0; store.box = store.box || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
@@ -400,8 +388,8 @@ function home() {
   app.innerHTML = `<section class="screen">
     <div class="hero">
       <p class="eyebrow">Fahrenheit 451 · Part Three</p>
-      <h1>Pages 138–158<br><em>Burning Bright</em></h1>
-      <p class="lede">The escape, the river, the Book People, and the end of the city. Learn it until it sticks.</p>
+      <h1>Pages 124–152<br><em>Burning Bright</em></h1>
+      <p class="lede">The chase through the city, the river, and the Book People. Learn it until it sticks.</p>
     </div>
     <div class="stats">
       <div class="stat"><b>${store.best}/${CORE.length}</b><span>Best quiz</span></div>
