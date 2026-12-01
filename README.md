@@ -93,7 +93,7 @@ Then the **final exam**: 22 mixed questions and the TCP vs UDP short answer (bui
 
 ## Fahrenheit 451
 
-A quiz for Part Three, pages 138–158. *Quick quiz* runs the 8 essential questions, then shows a review of every miss with a button to retry only those. *Endless practice* draws from all 14 topics, words each question differently, shuffles the answers and brings back the topics you miss more often. Every answer explains why, and a *What happens here* note says where it happens in the book. All of this is written as plain-language summaries, not quotes. Keys: A–D or 1–4 to answer, Enter to continue, Esc for the menu.
+A quiz for Part Three, pages 138–158. *Quick quiz* runs the 8 essential questions, then shows a review of every miss with a button to retry only those. *Endless practice* draws from all 14 topics, words each question differently, shuffles the answers and brings back the topics you miss more often. Every answer explains why. *Read the scene* (or R) opens the scene as a book-style page with the sentence holding the answer highlighted, plus the page to check in your own copy. The scenes are retold in plain words, not copied from the book. Keys: A–D or 1–4 to answer, Enter to continue, Esc for the menu.
 
 ## Running locally
 

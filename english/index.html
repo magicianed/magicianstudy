@@ -108,14 +108,29 @@ h1 em { font-family: var(--serif); font-weight: 500; color: var(--ember2); lette
 .fb-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
 .fb.good .fb-title { color: var(--good); } .fb.bad .fb-title { color: var(--bad); }
 .fb-text { color: var(--ink2); font-size: 15px; }
-.where { margin-top: 12px; }
-.where-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--ember2); padding: 4px 0; }
-.where-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: transform .3s var(--ease); }
-.where-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
-.where-body { overflow: hidden; max-height: 0; transition: max-height .45s var(--ease); }
-.where-body.open { max-height: 300px; }
-.where-in { margin-top: 8px; padding: 12px 14px; border-left: 2px solid var(--ember); background: var(--ember-bg); border-radius: 0 12px 12px 0; font-size: 14.5px; color: var(--ink2); }
-.where-in b { color: var(--ink); font-weight: 700; }
+.where { margin-top: 14px; }
+.read-btn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line2); font-size: 14px; font-weight: 700; color: var(--ink); transition: border-color .2s, transform .2s var(--ease), box-shadow .2s; }
+.read-btn:hover { border-color: var(--ember); transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(240, 100, 42, .55); }
+.read-btn svg { width: 17px; height: 17px; fill: none; stroke: var(--ember); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.read-btn .pg { font-size: 12px; font-weight: 700; color: var(--ember2); background: var(--ember-bg); padding: 2px 8px; border-radius: 99px; }
+
+/* the scene reader */
+.scene-bg { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: rgba(24, 25, 29, 0); backdrop-filter: blur(0); transition: background .3s, backdrop-filter .3s; }
+.scene-bg.in { background: rgba(24, 25, 29, .38); backdrop-filter: blur(4px); }
+.scene { width: 100%; max-width: 540px; max-height: calc(100vh - 36px); overflow-y: auto; background: var(--card); border-radius: 24px; padding: 20px 22px 22px; box-shadow: 0 30px 80px -30px rgba(24, 25, 29, .5); opacity: 0; transform: translateY(14px) scale(.97); transition: opacity .3s, transform .4s var(--ease); }
+.scene-bg.in .scene { opacity: 1; transform: none; }
+.scene-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.pg-badge { font-size: 12.5px; font-weight: 800; color: var(--ember2); background: var(--ember-bg); border: 1px solid rgba(240, 100, 42, .2); padding: 3px 10px; border-radius: 99px; }
+.scene-book { font-size: 13px; font-weight: 600; color: var(--muted); flex: 1; }
+.paper { position: relative; background: #fffcf5; border: 1px solid #efe7d6; border-radius: 16px; padding: 22px 22px 20px 26px; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #f4ecdc; }
+.paper::before { content: ''; position: absolute; left: 12px; top: 18px; bottom: 18px; width: 2px; border-radius: 2px; background: #f0dcc8; }
+.paper p { margin: 0; font-family: var(--serif); font-style: normal; font-size: 19px; line-height: 1.7; color: #2b2620; font-variation-settings: 'opsz' 18; }
+.paper mark { color: inherit; padding: 1px 2px; border-radius: 4px; background: linear-gradient(transparent 12%, #ffd8a8 12%, #ffd8a8 92%, transparent 92%) no-repeat 0 0 / 0% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: sweep .9s var(--ease) forwards; }
+@keyframes sweep { to { background-size: 100% 100%; } }
+.ans { margin-top: 14px; padding: 13px 15px; border-radius: 14px; background: var(--good-bg); border: 1px solid rgba(21, 161, 103, .25); font-size: 15px; font-weight: 600; color: var(--ink); }
+.ans span { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--good); margin-bottom: 3px; }
+.scene-note { font-size: 12.5px; color: var(--muted); margin: 12px 2px 16px; }
+.scene .btn { width: 100%; display: block; }
 .actions { display: flex; gap: 10px; margin-top: 20px; }
 .btn { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; text-align: center; padding: 14px 18px; border-radius: 16px; font-weight: 700; font-size: 15.5px; transition: transform .15s var(--ease), background .2s, box-shadow .25s, opacity .3s; }
 .btn.primary { background: var(--ember); color: #fff; box-shadow: 0 8px 22px -10px rgba(240, 100, 42, .65); }
@@ -261,6 +276,57 @@ const FACTS = [
 ];
 const CORE = FACTS.filter(f => f.core);
 
+/* Each scene retold in plain words (not the book's text), with the sentences that hold the answer
+   marked in hl. pg is where to look in your own copy. */
+const SCENES = {
+  scent: { pg: '138–139', hl: [1], s: ['Montag runs from Faber’s house toward the river, with the search closing in behind him.', 'At the water he takes off his own clothes, changes into Faber’s old ones, and splashes himself with whiskey.', 'Then he wades in and lets the current carry him away from the city.', 'Behind him, the search reaches the bank, but his scent ends at the water.'] },
+  fake: { pg: '148', hl: [2, 3], s: ['At the camp, Granger switches on a small portable TV.', 'The chase is still on the air, and the cameras can’t find Montag.', 'Rather than admit he got away, they send the Hound after a man out on a walk.', 'The announcer calls the man Montag, and the hunt “ends” live on screen.'] },
+  eccl: { pg: '151', hl: [2], s: ['Granger asks Montag what he can bring to the group.', 'At first Montag says he has nothing to offer.', 'Then he remembers he is holding on to parts of Ecclesiastes and a little of Revelation.', 'Granger tells him that is enough to be useful.'] },
+  phoenix: { pg: '156', hl: [3], s: ['After the bombing, the men cook breakfast over a small fire.', 'Granger tells them about the Phoenix, a bird that burned itself up and was reborn, again and again.', 'He says people keep burning themselves down the same way.', 'The difference is that people can remember what they did, and choose not to do it again.'] },
+  city: { pg: '153–158', hl: [1, 3], s: ['Jets streak over the city while the men watch from far away.', 'In seconds the bombs fall and the whole city collapses into dust.', 'The blast reaches all the way out and knocks the men flat.', 'When it is over, Granger leads them back toward the ruins to help the people who survived.'] },
+  burn: { pg: '145', hl: [2], s: ['Granger explains how the group stays safe.', 'Each man reads a book until he knows it by heart.', 'Then they burn the paper copy, so nothing can ever be found on them.', 'The books live in their heads until people are ready for them again.'] },
+  warm: { pg: '139', hl: [2, 3], s: ['Walking through the dark woods, Montag sees a campfire ahead.', 'Men are sitting around it, talking quietly and warming their hands.', 'For the first time, Montag sees fire giving warmth instead of destroying.', 'He realizes fire can give, not only take.'] },
+  tracks: { pg: '138–158', hl: [0, 2], s: ['Before Montag left, Faber told him to follow the old railroad tracks out of town.', 'After the river, Montag climbs out and wanders through the woods.', 'He finds the rusted rails and follows them through the dark.', 'They lead him to the fire where Granger’s group is waiting.'] },
+  plato: { pg: '138–158', hl: [2], s: ['Granger introduces the men around the fire one at a time.', 'Each one goes by the book he carries in his memory.', 'Granger says that he himself is Plato’s Republic.', 'The others carry books like Gulliver’s Travels and the writings of Marcus Aurelius.'] },
+  gardener: { pg: '138–158', hl: [1, 2], s: ['Granger talks about his grandfather, who was a sculptor.', 'His grandfather believed everyone should leave something behind: a child, a book, a garden.', 'He said the difference between someone who just cuts lawns and a real gardener is the touching.', 'Granger misses him because he changed everything he touched.'] },
+  mirrors: { pg: '138–158', hl: [1, 2], s: ['Granger talks about what has to happen after the war.', 'He says they should start by building a mirror factory.', 'That way people would take a long look at themselves before rebuilding anything.'] },
+  chicago: { pg: '138–158', hl: [3], s: ['As the bombers pass over, Montag thinks of Mildred, somewhere in the city.', 'He pictures her staring into the TV walls, alone.', 'In that moment, a question he couldn’t answer all book finally answers itself.', 'He remembers: they met in Chicago.'] },
+  river: { pg: '138–158', hl: [2, 3], s: ['The group starts walking back toward the ruined city.', 'Montag goes over the verses he remembers, waiting for the right moment.', 'He decides to save one from Revelation for when they reach the city at noon:', 'a line about the tree of life beside the river, whose leaves heal the nations.'] },
+  wait: { pg: '138–158', hl: [2], s: ['Granger tells Montag their group is not trying to fight anyone.', 'They are waiting for the war to end the world as it is.', 'When people finally want books again, the Book People will be ready to give them back.', 'Until then, the books stay safe in their memories.'] }
+};
+const pageOf = f => { const p = SCENES[f.id].pg; return p === '138–158' ? 'pp. 138–158' : (p.includes('–') ? 'pp. ' : 'p. ') + p; };
+
+/* ---------- the scene reader: a page, with the answer marked ---------- */
+let sceneEl = null;
+const sceneOpen = () => !!sceneEl;
+function openScene(f) {
+  if (sceneEl) return;
+  const S = SCENES[f.id];
+  sceneEl = document.createElement('div');
+  sceneEl.className = 'scene-bg';
+  sceneEl.innerHTML = `<div class="scene" role="dialog" aria-modal="true" aria-label="The scene">
+    <div class="scene-top"><span class="pg-badge">${esc(pageOf(f))}</span><span class="scene-book">Fahrenheit 451 · Part Three</span>
+      <button class="iconbtn" aria-label="Close">${ICON.close}</button></div>
+    <div class="paper"><p>${S.s.map((t, i) => S.hl.includes(i) ? `<mark style="animation-delay:${.35 + S.hl.indexOf(i) * .45}s">${esc(t)}</mark>` : esc(t)).join(' ')}</p></div>
+    <div class="ans"><span>Correct answer</span>${esc(f.a)}</div>
+    <p class="scene-note">Retold in plain words, not the book’s text. Find the exact wording ${S.pg === '138–158' ? 'in pages 138–158' : 'on ' + esc(pageOf(f))} in your copy.</p>
+    <button class="btn primary scene-close">Back to the question</button>
+  </div>`;
+  document.body.append(sceneEl);
+  const close = () => closeScene();
+  sceneEl.addEventListener('click', e => { if (e.target === sceneEl) close(); });
+  sceneEl.querySelector('.iconbtn').onclick = close;
+  sceneEl.querySelector('.scene-close').onclick = close;
+  requestAnimationFrame(() => sceneEl && sceneEl.classList.add('in'));
+  setTimeout(() => sceneEl && sceneEl.querySelector('.scene-close').focus({ preventScroll: true }), 60);
+}
+function closeScene() {
+  if (!sceneEl) return;
+  const el = sceneEl; sceneEl = null;
+  el.classList.remove('in'); setTimeout(() => el.remove(), 260);
+  const n = $('#next'); if (n) n.focus({ preventScroll: true });
+}
+
 /* ---------- saved progress ---------- */
 const KEY = 'f451-p138-v1';
 const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
@@ -280,7 +346,8 @@ const ICON = {
   x: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   flame: '<svg viewBox="0 0 24 24"><path d="M12 2c1 3.5 5 5.6 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.4 2.3-4.6.2 1.6 1 2.6 2.2 2.9C11 8 11.2 5 12 2z"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5A1.5 1.5 0 0 0 20 15.5z"/></svg>'
 };
 /* soft tones, no files */
 let actx = null;
@@ -367,23 +434,23 @@ function ask(q, head, onAnswer, onNext, nextLabel) {
         <div class="fb-title"></div>
         <div class="fb-text">${esc(q.f.why)}</div>
         <div class="where">
-          <button class="where-btn" aria-expanded="false">${ICON.chev}What happens here</button>
-          <div class="where-body"><div class="where-in"><b>In the book:</b> ${esc(q.f.where)}</div></div>
+          <button class="read-btn" type="button">${ICON.book}Read the scene<span class="pg">${esc(pageOf(q.f))}</span></button>
         </div>
       </div></div>
       <div class="next-wrap"><div class="actions"><button class="btn primary" id="next">${nextLabel}<kbd>Enter</kbd></button></div></div>
     </div>
-    <p class="hint">Press A–D or 1–4 to answer, Enter to continue.</p>
+    <p class="hint">Press A–D or 1–4 to answer, R to read the scene, Enter to continue.</p>
   </section>`;
   let done = false;
   const opts = [...app.querySelectorAll('.opt')], fb = app.querySelector('.fb'), next = $('#next');
-  const wb = app.querySelector('.where-btn');
-  wb.onclick = () => { const o = wb.getAttribute('aria-expanded') !== 'true'; wb.setAttribute('aria-expanded', String(o)); app.querySelector('.where-body').classList.toggle('open', o); };
+  app.querySelector('.read-btn').onclick = () => openScene(q.f);
+  fb.inert = true;   /* the scene gives the answer away, so it stays out of reach until you answer */
   const choose = i => {
     if (done) return; done = true;
     const ok = i === q.correct;
     opts.forEach((b, j) => { b.disabled = true; if (j === q.correct) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); else b.classList.add('dim'); });
     if (ok) { opts[i].classList.add('pop'); burst(opts[i]); sGood(); } else sBad();
+    fb.inert = false;
     fb.className = 'fb show ' + (ok ? 'good' : 'bad');
     fb.querySelector('.fb-title').innerHTML = ok ? 'Correct' : 'Not quite';
     app.querySelector('.next-wrap').classList.add('show');
@@ -394,6 +461,9 @@ function ask(q, head, onAnswer, onNext, nextLabel) {
   next.onclick = () => onNext();
   keyHandler = e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (sceneOpen()) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeScene(); } return; }
+    if (done && e.key.toLowerCase() === 'r') { e.preventDefault(); openScene(q.f); return; }
+    if (!done && e.key.toLowerCase() === 'r') return;
     const k = e.key.toLowerCase(), i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
     if (!done && i >= 0 && i < opts.length) { e.preventDefault(); choose(i); }
     else if (done && e.key === 'Enter' && document.activeElement !== next) { e.preventDefault(); onNext(); }
