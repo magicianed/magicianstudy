@@ -15,6 +15,8 @@ Four browser study games, hosted with GitHub Pages. No build step, no dependenci
 
 Every question from the Unit 1 and Unit 2 review sheets, rebuilt as levels you work through step by step instead of reading. Wrong answers get a specific explanation of the mistake, not just "try again."
 
+**Blitz review** (the yellow button at the top of every unit and quiz section) is for studying at the last minute. Each topic is a few quick lines that teach it, then a short mini game to show it stuck: tap the right terms, sort into piles, match pairs, build an answer from tiles, or run synthetic division one number at a time. There are no full questions. Skip any topic, jump straight to its game, or jump anywhere using the bar along the top. At the end you can redo just the topics you slipped on.
+
 **Unit 1** — six chapters ordered so each one sets up the next: piecewise functions, composition, inverses, transformations, sequences, and series/sums. Covers review questions 1–37.
 
 **Unit 2** — switch between **Learn** and **Practice** at the top of the Unit 2 page.

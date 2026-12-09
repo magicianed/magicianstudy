@@ -1840,7 +1840,7 @@ const PW = {
       { rule: '5|2x+1|', html: M('5|2x + 1|'), fn: x => 5 * Math.abs(2 * x + 1), lo: -2, hi: Infinity, cond: M('x > -2') }
     ],
     asks: [
-      { v: -1, pi: 2, ans: 45 }, { v: -5, pi: 0, ans: 40 }, { v: 4, pi: 2, ans: 45 }, { v: -3, pi: 1, ans: -2 }
+      { v: -1, pi: 2, ans: 5 }, { v: -5, pi: 0, ans: 40 }, { v: 4, pi: 2, ans: 45 }, { v: -3, pi: 1, ans: -2 }
     ]
   },
   q19: {
@@ -9195,6 +9195,116 @@ BLITZ.u2 = { title: 'Quiz 2.1–2.2', topics: [
     game: { type: 'sort', ask: 'Filled or hollow at the end?', bins: ['filled ●', 'hollow ○'], why: '≤ and ≥ are filled. < and > are hollow.',
       items: [{ h: M('x < -2'), bin: 1 }, { h: M('-2 <= x'), bin: 0 }, { h: M('x < 3'), bin: 1 }, { h: M('x >= 3'), bin: 0 }, { h: M('x > 0'), bin: 1 }, { h: M('x <= 5'), bin: 0 }] },
     recap: '≤ ≥ filled. < > hollow.' }
+] };
+
+/* ======================= Blitz content: Unit 1 test review ======================= */
+const bzSig = (v, lo, hi, rule) => `<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-flex;flex-direction:column;align-items:center;line-height:1"><small style="font-size:.5em">${hi}</small><span style="font-size:1.5em">Σ</span><small style="font-size:.5em"><i>${v}</i> = ${lo}</small></span>${mh(rule)}</span>`;
+const q4F = frH('1', '4'), q2F = frH('1', '2');
+BLITZ.u1 = { title: 'Unit 1 test', topics: [
+  { id: 'dials', c: 'c4', tag: 'Q1–2', title: 'The four dials',
+    learn: [
+      { say: 'Every transformation fits one template.', show: [mh('<span class="pa">a</span><i>f</i>(<span class="pb">b</span>(<i>x</i> − <span class="ph">h</span>)) + <span class="pk">k</span>')] },
+      { say: '<b>Outside</b> numbers are honest: a stretches (negative flips over the x-axis), k moves up or down.', show: [mh(`${bzH(`<span class="pa">${MINUS}3</span>`)}(<i>x</i> − 3)<sup>2</sup> ${bzH('<span class="pk">+ 6</span>')}`), { h: 'flip over x-axis, stretch ×3, up 6', sm: 1 }] },
+      { say: '<b>Inside</b> numbers work backwards: x − 3 moves <b>right</b> 3, x + 4 moves <b>left</b> 4.', show: [mh(`(<i>x</i> ${bzH('<span class="ph">− 3</span>')})<sup>2</sup> → right 3`), mh(`${q4F}|<i>x</i> ${bzH('<span class="ph">+ 4</span>')}| ${MINUS} 5 → left 4`)] }
+    ],
+    game: { type: 'match', ask: 'Match each piece to what it does.', why: 'Outside: honest. Inside: backwards.',
+      pairs: [[mh(`${MINUS}3 out front`), 'flip + stretch ×3'], [mh(`${q4F} out front`), 'squash to ¼'], [mh('(<i>x</i> + 4) inside'), 'left 4'], [mh(`${MINUS} 5 at the end`), 'down 5']] },
+    recap: 'Outside is honest, inside is backwards. Negative a flips.' },
+  { id: 'factor', c: 'c4', tag: 'Q3–4', title: 'Factor out b first',
+    learn: [
+      { say: 'If x has a number stuck to it inside, <b>factor it out</b> before reading h.', show: [mh(`(${MINUS}2<i>x</i> + 10)<sup>3</sup>`)] },
+      { say: 'Pull out the −2. Now the inside reads x − 5.', show: [mh(`(${bzH(MINUS + '2')}(<i>x</i> ${MINUS} 5))<sup>3</sup>`), mh(`<i>b</i> = ${MINUS}2, &nbsp;<i>h</i> = ${bzH('5')} &nbsp;(not 10)`)] },
+      { say: 'Same trick on the square root.', show: [mh(`${MINUS}√<span class="rad">${MINUS}${q2F}<i>x</i> + 6</span> = ${MINUS}√<span class="rad">${MINUS}${q2F}(<i>x</i> ${MINUS} 12)</span>`), mh(`<i>h</i> = ${bzH('12')}`)] }
+    ],
+    game: { type: 'match', ask: 'Match each to its real h.', why: 'Factor the number off x first, then read h.',
+      pairs: [[mh(`(${MINUS}2<i>x</i> + 10)<sup>3</sup>`), mh('<i>h</i> = 5')], [mh(`√<span class="rad">${MINUS}${q2F}<i>x</i> + 6</span>`), mh('<i>h</i> = 12')], [mh(`(3<i>x</i> ${MINUS} 6)<sup>2</sup>`), mh('<i>h</i> = 2')], [mh('|4<i>x</i> + 8|'), mh(`<i>h</i> = ${MINUS}2`)]] },
+    recap: 'Factor b out of the inside, then h is honest-backwards.' },
+  { id: 'pw1', c: 'c1', tag: 'Q18–19', title: 'Piecewise functions',
+    learn: [
+      { say: 'Each rule owns some x values. <b>Find the rule first.</b>', show: [bzPW('f', [[`5 ${MINUS} 7<i>x</i>`, `<i>x</i> ≤ ${MINUS}5`], [frH(`<i>x</i><sup>2</sup> ${MINUS} 1`, `<i>x</i> ${MINUS} 1`), `${MINUS}5 &lt; <i>x</i> ≤ ${MINUS}2`], ['5|2<i>x</i> + 1|', `<i>x</i> &gt; ${MINUS}2`]])] },
+      { say: 'f(−5): the ≤ owns −5, so use the top rule.', show: [mh(`<i>f</i>(${MINUS}5) = 5 ${MINUS} 7(${MINUS}5) = ${bzH('40')}`)] },
+      { say: 'f(−1): −1 is bigger than −2, so use the bottom rule.', show: [mh(`<i>f</i>(${MINUS}1) = 5|2(${MINUS}1) + 1| = 5|${MINUS}1| = ${bzH('5')}`)] }
+    ],
+    game: [
+      { type: 'sort', ask: 'Which rule owns each x?', bins: [`top: <i>x</i> ≤ ${MINUS}5`, `middle: ${MINUS}5 &lt; <i>x</i> ≤ ${MINUS}2`, `bottom: <i>x</i> &gt; ${MINUS}2`], why: 'At a boundary, the side with ≤ or ≥ owns it.',
+        items: [{ h: M('x = -5'), bin: 0 }, { h: M('x = -3'), bin: 1 }, { h: M('x = -1'), bin: 2 }, { h: M('x = 4'), bin: 2 }, { h: M('x = -2'), bin: 1 }, { h: M('x = -6'), bin: 0 }] },
+      { type: 'match', ask: 'Match each to its value.', why: 'Pick the rule, then plug in.',
+        pairs: [[mh(`<i>f</i>(${MINUS}5)`), '40'], [mh(`<i>f</i>(${MINUS}3)`), MINUS + '2'], [mh('<i>f</i>(4)'), '45'], [mh(`<i>f</i>(${MINUS}1)`), '5']] }
+    ],
+    recap: 'Find the rule that owns x, then plug in.' },
+  { id: 'compn', c: 'c2', tag: 'Q5–6', title: 'Composition with numbers',
+    learn: [
+      { say: 'f(g(−3)) works <b>inside out</b>: g first, then f.', show: [M('f(x) = 2x^2 - 5x + 7') + ' &nbsp; ' + M('g(x) = 3x - 1'), M('f(g(-3))')] },
+      { say: 'Inside: g(−3) = 3(−3) − 1 = −10.', show: [mh(`<i>f</i>(${bzH(`<i>g</i>(${MINUS}3)`)}) = <i>f</i>(${bzH(MINUS + '10')})`)] },
+      { say: 'Then f(−10) = 200 + 50 + 7 = 257.', show: [mh(`<i>f</i>(${MINUS}10) = 2(100) + 50 + 7 = ${bzH('257')}`)] },
+      { say: '(h ∘ f)(2) means the same thing: h(f(2)). The ∘ reads right to left.', show: [mh(`(<i>h</i> ∘ <i>f</i>)(2) = <i>h</i>(${bzH('<i>f</i>(2)')})`)] }
+    ],
+    game: { type: 'order', ask: `Put the steps for ${M('(h o f)(2)')} in order.`, items: ['Find f(2) = 5', 'Put 5 into h', 'h(5) = 0'], extra: ['Find h(2) first'], why: 'The right-hand function goes first.' },
+    recap: 'Inside out. (h ∘ f)(x) = h(f(x)): f first.' },
+  { id: 'comps', c: 'c2', tag: 'Q7–10', title: 'Composition with expressions',
+    learn: [
+      { say: 'For g(f(x)), replace every x in g with <b>all of f(x)</b>, in brackets.', show: [M('g(x) = 3x - 1'), mh(`<i>g</i>(<i>f</i>(<i>x</i>)) = 3${bzH(`(2<i>x</i><sup>2</sup> ${MINUS} 5<i>x</i> + 7)`)} ${MINUS} 1`)] },
+      { say: 'Then distribute and combine.', show: [mh(`6<i>x</i><sup>2</sup> ${MINUS} 15<i>x</i> + 21 ${MINUS} 1`), mh(`${bzH(`6<i>x</i><sup>2</sup> ${MINUS} 15<i>x</i> + 20`)}`)] },
+      { say: 'When the inside gets squared, square the whole bracket: (A + B)² = A² + 2AB + B².', show: [mh(`(3<i>x</i> ${MINUS} 1)<sup>2</sup> = 9<i>x</i><sup>2</sup> ${bzH(`${MINUS} 6<i>x</i>`)} + 1`)] }
+    ],
+    game: { type: 'match', ask: 'Match each to its answer.', why: 'Substitute the inside function, in brackets, then simplify.',
+      pairs: [[M('h(g(x))'), mh(`${MINUS}3<i>x</i> + 6`)], [M('(g o f)(x)'), mh(`6<i>x</i><sup>2</sup> ${MINUS} 15<i>x</i> + 20`)], [M('(f o g)(x)'), mh(`18<i>x</i><sup>2</sup> ${MINUS} 27<i>x</i> + 14`)], [M('j(h(x))'), mh(`${MINUS}<i>x</i><sup>2</sup> + 11<i>x</i> ${MINUS} 32`)]] },
+    recap: 'Swap every x for the whole inside function, in brackets.' },
+  { id: 'inv', c: 'c3', tag: 'Q11–14', title: 'Finding inverses',
+    learn: [
+      { say: 'An inverse undoes the function. <b>Swap x and y</b>, then solve for y.', show: [M('y = 2x + 20'), mh(`${bzH('<i>x</i>')} = 2${bzH('<i>y</i>')} + 20`)] },
+      { say: 'Undo in reverse order: subtract 20, then divide by 2.', show: [mh(`<i>x</i> ${MINUS} 20 = 2<i>y</i>`), mh(`<i>y</i> = ${frH('<i>x</i>', '2')} ${MINUS} 10`)] }
+    ],
+    game: [
+      { type: 'order', ask: `Put the steps for the inverse of ${M('f(x) = 2x + 20')} in order.`, items: ['Write y = 2x + 20', 'Swap: x = 2y + 20', 'Subtract 20', 'Divide by 2'], why: 'Swap first, then undo the + 20 before the × 2.' },
+      { type: 'match', ask: 'Match each function to its inverse.', why: 'Swap x and y, then solve.',
+        pairs: [[M('2x + 20'), mh(`${frH('<i>x</i>', '2')} ${MINUS} 10`)], [mh(`${frH('<i>x</i>', '4')} ${MINUS} 6`), M('4x + 24')], [mh(frH(`7 ${MINUS} <i>x</i>`, '3')), M('7 - 3x')], [mh(`${MINUS}${frH('2<i>x</i>', '3')} + 12`), mh(`${MINUS}${frH('3<i>x</i>', '2')} + 18`)]] }
+    ],
+    recap: 'Swap x and y, then solve for y.' },
+  { id: 'invpt', c: 'c3', tag: 'Q15–17', title: 'Inverse graphs and proof',
+    learn: [
+      { say: 'On a graph, every point <b>flips</b>: (a, b) becomes (b, a).', show: [mh(`(${MINUS}10, 0) → (0, ${MINUS}10)`), { h: 'a mirror image across y = x', sm: 1 }] },
+      { say: 'To <b>prove</b> two functions are inverses, show f(g(x)) = x <b>and</b> g(f(x)) = x.', show: [`${mh(`<i>f</i>(<i>x</i>) = ${frH('<i>x</i>', '3')} ${MINUS} 6`)} &nbsp; ${M('g(x) = 3x + 18')}`, mh(`<i>f</i>(<i>g</i>(<i>x</i>)) = ${frH('3<i>x</i> + 18', '3')} ${MINUS} 6 = <i>x</i> + 6 ${MINUS} 6 = ${bzH('<i>x</i>')}`)] }
+    ],
+    game: [
+      { type: 'match', ask: 'Match each point to its inverse point.', why: 'Swap the two numbers.',
+        pairs: [[`(${MINUS}10, 0)`, `(0, ${MINUS}10)`], [`(${MINUS}5, 10)`, `(10, ${MINUS}5)`], ['(3, 7)', '(7, 3)'], [`(2, ${MINUS}4)`, `(${MINUS}4, 2)`]] },
+      { type: 'fill', ask: `Check ${M('g(f(x))')} too.`, parts: [mh(`3(${frH('<i>x</i>', '3')} ${MINUS} 6) + 18 = <i>x</i> `), { a: MINUS + ' 18', why: '3 × −6 = −18.' }, ' + 18 = ', { a: mh('<i>x</i>'), why: 'It has to come back to just x.' }], tiles: [MINUS + ' 18', MINUS + ' 6', mh('<i>x</i>'), mh('3<i>x</i>')] }
+    ],
+    recap: '(a, b) → (b, a). Prove it both ways: f(g(x)) = x and g(f(x)) = x.' },
+  { id: 'seq', c: 'c5', tag: 'Q24–29', title: 'Explicit and recursive',
+    learn: [
+      { say: '<b>Explicit</b>: plug the position straight in.', show: [M('a_n = 3n - 8'), mh(`<i>a</i><sub>5</sub> = 3(5) ${MINUS} 8 = ${bzH('7')}`)] },
+      { say: '<b>Recursive</b>: each term comes from the one before. You need a starting term.', show: [mh(`<i>a</i><sub>1</sub> = ${MINUS}1, &nbsp;<i>a</i><sub><i>n</i></sub> = 2<i>a</i><sub><i>n</i>−1</sub> ${MINUS} 3`), mh(`${MINUS}1 → ${MINUS}5 → ${MINUS}13 → ${bzH(MINUS + '29')}`)] },
+      { say: 'A <b>series</b> is the terms added up.', show: [mh(`${MINUS}1 + (${MINUS}5) + (${MINUS}13) + (${MINUS}29) = ${MINUS}48`)] }
+    ],
+    game: [
+      { type: 'sort', ask: 'Explicit or recursive?', bins: ['explicit', 'recursive'], why: 'If it uses an earlier term (a with n − 1), it’s recursive.',
+        items: [{ h: M('a_n = 3n - 8'), bin: 0 }, { h: mh(`<i>a</i><sub><i>n</i></sub> = 2<i>a</i><sub><i>n</i>−1</sub> ${MINUS} 3`), bin: 1 }, { h: M('a_n = n^2 + 2n'), bin: 0 }, { h: mh('<i>a</i><sub><i>n</i></sub> = <i>a</i><sub><i>n</i>−1</sub> · <i>a</i><sub><i>n</i>−2</sub>'), bin: 1 }] },
+      { type: 'fill', ask: mh(`<i>a</i><sub>1</sub> = ${MINUS}1, &nbsp;<i>a</i><sub><i>n</i></sub> = 2<i>a</i><sub><i>n</i>−1</sub> ${MINUS} 3. Build it.`), parts: [mh(`${MINUS}1 → `), { a: MINUS + '5', why: '2(−1) − 3 = −5.' }, ' → ', { a: MINUS + '13', why: '2(−5) − 3 = −13.' }, ' → ', { a: MINUS + '29', why: '2(−13) − 3 = −29.' }], tiles: [MINUS + '5', MINUS + '13', MINUS + '29', MINUS + '2', MINUS + '7'] }
+    ],
+    recap: 'Explicit: plug in n. Recursive: build from the start.' },
+  { id: 'sig', c: 'c6', tag: 'Q30–31', title: 'Sigma notation',
+    learn: [
+      { say: 'Sigma means “add these up”. Bottom is where to start, top is where to stop.', show: [bzSig('k', 1, 16, `(<i>k</i> ${MINUS} 5)<sup>2</sup>`)] },
+      { say: 'Plug in each value and add the results.', show: [mh(`(1 ${MINUS} 5)<sup>2</sup> + (2 ${MINUS} 5)<sup>2</sup> + … + (16 ${MINUS} 5)<sup>2</sup>`)] },
+      { say: 'How many terms? <b>Top − bottom + 1</b>. Not just top − bottom.', show: [bzSig('m', 3, 10, `<i>m</i><sup>3</sup> ${MINUS} 4<i>m</i>`), mh(`10 ${MINUS} 3 + 1 = ${bzH('8')} terms`)] }
+    ],
+    game: { type: 'match', ask: 'Match each sum to how many terms it has.', why: 'Top − bottom + 1.',
+      pairs: [[bzSig('k', 1, 16, `(<i>k</i> ${MINUS} 5)<sup>2</sup>`), '16'], [bzSig('m', 3, 10, `<i>m</i><sup>3</sup> ${MINUS} 4<i>m</i>`), '8'], [bzSig('n', 3, 24, `4<i>n</i> ${MINUS} 27`), '22'], [bzSig('k', 0, 5, '2<i>k</i>'), '6']] },
+    recap: 'Start at the bottom, stop at the top. Terms = top − bottom + 1.' },
+  { id: 'arith', c: 'c6', tag: 'Q32–37', title: 'Arithmetic formulas',
+    learn: [
+      { say: 'The common difference <b>d</b> is any term minus the one before.', show: [mh(`${MINUS}13, ${MINUS}7, ${MINUS}1, 5, …`), mh(`<i>d</i> = ${MINUS}7 ${MINUS} (${MINUS}13) = ${bzH('6')}`)] },
+      { say: 'Term n: start at a₁, take <b>n − 1</b> steps of d.', show: [mh(`<i>a</i><sub><i>n</i></sub> = <i>a</i><sub>1</sub> + (<i>n</i> ${MINUS} 1)<i>d</i>`), mh(`<i>a</i><sub>42</sub> = ${MINUS}13 + 41(6) = ${bzH('233')}`)] },
+      { say: 'Sum: find the last term first, then average the ends and multiply by how many.', show: [mh(`<i>S</i><sub><i>n</i></sub> = ${frH('<i>n</i>', '2')}(<i>a</i><sub>1</sub> + <i>a</i><sub><i>n</i></sub>)`), { h: mh(`6, 1, ${MINUS}4, …: &nbsp;<i>a</i><sub>22</sub> = ${MINUS}99, &nbsp;<i>S</i><sub>22</sub> = 11(6 ${MINUS} 99) = ${MINUS}1023`), sm: 1 }] }
+    ],
+    game: [
+      { type: 'match', ask: 'Match each sequence to its d.', why: 'Second term minus first term.',
+        pairs: [[`${MINUS}13, ${MINUS}7, ${MINUS}1, …`, '6'], ['34, 24, 14, …', MINUS + '10'], ['4, 2.5, 1, …', MINUS + '1.5'], [`6, 1, ${MINUS}4, …`, MINUS + '5']] },
+      { type: 'fill', ask: mh(`Find <i>a</i><sub>42</sub> for ${MINUS}13, ${MINUS}7, ${MINUS}1, 5, …`), parts: [mh(`<i>a</i><sub>42</sub> = ${MINUS}13 + (`), { a: '41', why: 'n − 1 steps: 42 − 1 = 41.' }, ')(', { a: '6', why: 'd = 6.' }, ') = ', { a: '233', why: '−13 + 246 = 233.' }], tiles: ['41', '42', '6', '233', '239', MINUS + '6'] }
+    ],
+    recap: 'd = a₂ − a₁. aₙ = a₁ + (n − 1)d. Sₙ = n/2 (a₁ + aₙ).' }
 ] };
 </script>
 
