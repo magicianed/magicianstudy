@@ -687,6 +687,9 @@ svg.nl{width:100%;height:auto;display:block;margin-top:10px;overflow:visible}
 .bz-bin .bz-got{font:400 20px/1.3 var(--math)}
 .bz-bin .bz-tot{font:600 22px var(--math);color:#0B6B38}
 .bz-bin.hit{animation:bzPop .3s cubic-bezier(.3,1.6,.5,1);border-color:var(--good)}
+.bz-tx{font:700 clamp(17px,2.6vw,21px)/1.3 var(--ui)}
+.bz-got svg{display:inline-block;width:40px;height:40px;vertical-align:middle}
+.bz-got .bz-tx{display:block;font-size:12px;font-weight:600;color:var(--ink2)}
 .bz-bin .kbd{font-size:11px;color:var(--rule2);font-weight:800}
 .bz-syn{display:grid;gap:0;font:400 clamp(22px,4vw,30px)/1 var(--math)}
 .bz-syn>span{min-width:2.3em;height:1.75em;display:grid;place-items:center;padding:0 4px}
@@ -8872,6 +8875,126 @@ BLITZ.u4 = { title: 'Quiz 4.1–4.3', topics: [
       { type: 'order', inline: true, ask: `Build the answer to ${mh(`(${M('12x^3 - x^2 - 26x + 17')}) ÷ (${M('3x - 4')})`)}.`, items: [M('4x^2'), M('+ 5x'), M('- 2'), '+ ' + frH('9', M('3x - 4'))], extra: ['+ 9', '+ ' + frH(M('3x - 4'), '9')], why: 'Quotient first, then the remainder over the divisor.' }
     ],
     recap: 'Divide, multiply, subtract, bring down. Remainder goes over the divisor.' }
+] };
+
+/* ======================= Blitz content: Quiz 3.4–3.7 ======================= */
+/* a tiny parabola sketch for the graph games: x and y both run −5…5 */
+function bzPara(a, h, k, w = 116) {
+  const X = x => (x + 5) * 10, Y = y => (5 - y) * 10;
+  let d = '';
+  for (let x = -5; x <= 5.001; x += .25) { const y = a * (x - h) ** 2 + k; d += (d ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(clamp(y, -7, 7)).toFixed(1); }
+  return `<svg viewBox="0 0 100 100" width="${w}" height="${w}" style="display:block;overflow:hidden" aria-hidden="true"><path d="M0 50H100M50 0V100" stroke="#C9D1DF" stroke-width="1.6"/><path d="${d}" fill="none" stroke="#0E9C8E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+const bzT = s => `<span class="bz-tx">${s}</span>`;
+const bzR = n => radH(n), bzF = (n, d) => frH(n, d);
+BLITZ.u34 = { title: 'Quiz 3.4–3.7', topics: [
+  { id: 'cts', c: 'c1', tag: 'Q1', title: 'Completing the square',
+    learn: [
+      { say: 'Get the x² and x terms on one side, the number on the other.', show: [{ h: M('x^2 - 7x = 44 - 3x'), dim: 1 }, M('x^2 - 4x = 44')] },
+      { say: 'Halve b, square it, and <b>add it to both sides</b>. Half of −4 is −2, and (−2)² = 4.', show: [M('x^2 - 4x') + ' ' + bzH(M('+ 4')) + ' ' + M('= 44') + ' ' + bzH(M('+ 4'))] },
+      { say: 'The left side is now a perfect square.', show: [M('x^2 - 4x + 4 = 48'), bzH(M('(x - 2)^2')) + ' ' + M('= 48')] },
+      { say: 'Square root both sides. <b>Don’t forget the ±.</b>', show: [M('(x - 2)^2 = 48'), mh(`<i>x</i> ${MINUS} 2 = ${bzH('±')}${bzR(48)} = ±4${bzR(3)}`), mh(`<i>x</i> = 2 ± 4${bzR(3)}`)] }
+    ],
+    game: [
+      { type: 'match', ask: 'Match each one to the number that completes the square.', why: 'Halve b, then square it.',
+        pairs: [[M('x^2 + 6x'), M('+ 9')], [M('x^2 - 8x'), M('+ 16')], [M('x^2 + 10x'), M('+ 25')], [M('x^2 - 2x'), M('+ 1')]] },
+      { type: 'fill', ask: 'Finish the square.', parts: [M('x^2 + 12x + '), { a: '36', why: 'Half of 12 is 6, and 6² = 36.' }, ' = ' + M('(x + '), { a: '6', why: 'The bracket gets half of b.' }, M(')^2')], tiles: ['36', '6', '12', '144', '24'] }
+    ],
+    recap: 'Add (b ÷ 2)² to both sides, factor, square root with ±.' },
+  { id: 'cta', c: 'c1', tag: 'Q2', title: 'Completing the square when a ≠ 1',
+    learn: [
+      { say: 'Same idea, one extra first step.', show: [{ h: M('3x^2 - 21 = 18x'), dim: 1 }, M('3x^2 - 18x = 21')] },
+      { say: 'x² needs to stand alone, so <b>divide every term by a</b>.', show: [M('3x^2 - 18x = 21'), `${bzH('÷ 3')} &nbsp; ${M('x^2 - 6x = 7')}`] },
+      { say: 'Now it’s normal: add 9 to both sides.', show: [M('x^2 - 6x + 9 = 16'), M('(x - 3)^2 = 16')] },
+      { say: '√16 is a whole number, so the two answers come out clean.', show: [M('x - 3 = ±4'), `${M('x = 7')} &nbsp;or&nbsp; ${M('x = -1')}`] }
+    ],
+    game: { type: 'order', ask: 'Put the steps in order.', items: ['x² and x on one side, the number on the other', 'Divide every term by a', 'Add (b ÷ 2)² to both sides', 'Factor into a square', 'Square root both sides with ±', 'Solve for x'], why: 'Divide by a before you complete the square.' },
+    recap: 'Divide by a first, then complete the square as usual.' },
+  { id: 'rad', c: 'c1', tag: 'Q1, Q3', title: 'Simplifying square roots',
+    learn: [
+      { say: 'Find the <b>biggest perfect square</b> that divides the number.', show: [mh(bzR(48)), mh(`${bzR(48)} = ${bzR(bzH('16'))} · ${bzR(3)}`)] },
+      { say: 'Its root comes out front.', show: [mh(`${bzR(16)} · ${bzR(3)}`), mh(bzH(`4${bzR(3)}`))] },
+      { say: 'Perfect squares to try: 4, 9, 16, 25, 36, 49…', show: [mh(`${bzR(72)} = ${bzR(36)} · ${bzR(2)} = 6${bzR(2)}`), { h: mh(`${bzR(72)} = ${bzR(4)} · ${bzR(18)}`) + ' still has a square inside', sm: 1 }] }
+    ],
+    game: { type: 'match', ask: 'Match each root to its simplest form.', why: 'Pull out the biggest perfect square.',
+      pairs: [[mh(bzR(48)), mh(`4${bzR(3)}`)], [mh(bzR(72)), mh(`6${bzR(2)}`)], [mh(bzR(40)), mh(`2${bzR(10)}`)], [mh(bzR(52)), mh(`2${bzR(13)}`)]] },
+    recap: '√48 = √16 · √3 = 4√3. Biggest square out front.' },
+  { id: 'qf', c: 'c2', tag: 'Q3', title: 'The quadratic formula',
+    learn: [
+      { say: 'First, <b>make it = 0</b>.', show: [{ h: M('6x^2 - 4x = 1'), dim: 1 }, M('6x^2 - 4x - 1 = 0')] },
+      { say: 'Read a, b and c, signs included.', show: [M('6x^2 - 4x - 1 = 0'), `${M('a = 6')}, &nbsp;${bzH(M('b = -4'))}, &nbsp;${M('c = -1')}`] },
+      { say: 'Plug into the formula.', show: [mh(QF_H), mh(`<i>x</i> = ${bzF(`4 ± ${bzR('16 + 24')}`, '12')}`)] },
+      { say: 'Simplify the root, then divide everything by 2.', show: [mh(`<i>x</i> = ${bzF(`4 ± 2${bzR(10)}`, '12')}`), mh(`<i>x</i> = ${bzH(bzF(`2 ± ${bzR(10)}`, '6'))}`)] }
+    ],
+    game: [
+      { type: 'fill', ask: `Read off ${M('6x^2 - 4x - 1 = 0')}.`, parts: [M('a = '), { a: '6' }, ', &nbsp;' + M('b = '), { a: MINUS + '4', why: 'b keeps its sign: −4.' }, ', &nbsp;' + M('c = '), { a: MINUS + '1', why: 'c keeps its sign: −1.' }], tiles: ['6', MINUS + '4', MINUS + '1', '4', '1'] },
+      { type: 'match', ask: 'Match each piece of the formula to its value.', why: 'a = 6, b = −4, c = −1.',
+        pairs: [[M('-b'), '4'], [M('b^2'), '16'], [mh(MINUS + '4<i>ac</i>'), '24'], [M('2a'), '12']] }
+    ],
+    recap: 'Make it = 0, read a, b, c with signs, plug in.' },
+  { id: 'imag', c: 'c2', tag: 'Q4', title: 'Imaginary answers',
+    learn: [
+      { say: 'Sometimes the number under the root is <b>negative</b>.', show: [M('2x^2 + 2x + 7 = 0'), mh(`<i>b</i><sup>2</sup> ${MINUS} 4<i>ac</i> = 4 ${MINUS} 56 = ${bzH(MINUS + '52')}`)] },
+      { say: 'No real root, but √−1 = i. So pull an i out.', show: [mh(`${bzR(MINUS + '52')} = ${bzH('<i>i</i>')}${bzR(52)} = 2<i>i</i>${bzR(13)}`)] },
+      { say: 'Then finish the formula like normal.', show: [mh(`<i>x</i> = ${bzF(`${MINUS}2 ± 2<i>i</i>${bzR(13)}`, '4')}`), mh(`<i>x</i> = ${bzH(bzF(`${MINUS}1 ± <i>i</i>${bzR(13)}`, '2'))}`)] }
+    ],
+    game: { type: 'match', ask: 'Match each root to its value.', why: 'Pull out i, then simplify what’s left.',
+      pairs: [[mh(bzR(MINUS + '49')), mh('7<i>i</i>')], [mh(bzR(MINUS + '52')), mh(`2<i>i</i>${bzR(13)}`)], [mh(bzR(MINUS + '8')), mh(`2<i>i</i>${bzR(2)}`)], [mh(bzR(MINUS + '1')), mh('<i>i</i>')]] },
+    recap: '√−n = i√n. Negative under the root means imaginary answers.' },
+  { id: 'graph', c: 'c5', tag: 'Q5', title: 'Solutions on a graph',
+    learn: [
+      { say: 'Real solutions are where the parabola <b>meets the x-axis</b>.', show: [bzPara(1.2, 1.5, -1.5, 150)] },
+      { say: 'Crosses twice: 2. Just touches: 1. Misses: 0.', show: [`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font:600 16px var(--ui)">${[[1.2, 1.5, -1.5, '2'], [-2, 0, 0, '1'], [-1, 0, -2.5, '0']].map(([a, h, k, n]) => `<div>${bzPara(a, h, k, 104)}<div style="text-align:center">${bzH(n)}</div></div>`).join('')}</div>`] }
+    ],
+    game: { type: 'sort', ask: 'How many real solutions? Sort each graph.', bins: ['2 real', '1 real', '0 real'], why: 'Count where it meets the x-axis.',
+      items: [{ h: bzPara(1, 1, -3, 92), bin: 0 }, { h: bzPara(-1, -1, 0, 92), bin: 1 }, { h: bzPara(1, 0, 2, 92), bin: 2 }, { h: bzPara(-.5, 1, 3, 92), bin: 0 }, { h: bzPara(-1, 2, -2, 92), bin: 2 }, { h: bzPara(2, -2, 0, 92), bin: 1 }] },
+    recap: 'Count the x-axis hits: 2, 1 or 0.' },
+  { id: 'away', c: 'c5', tag: 'Q6, Q7', title: 'When it never crosses',
+    learn: [
+      { say: 'For <b>no real solutions</b>, two things must be true.', show: [bzPara(1, -1, 2, 140)] },
+      { say: 'The vertex is on one side of the x-axis, and it <b>opens away</b> from it.', show: [`<div style="display:flex;gap:14px;justify-content:center;font:600 15px var(--ui)"><div>${bzPara(1, -1, 2, 110)}<div style="text-align:center;color:var(--good)">above, opens up</div></div><div>${bzPara(-1, 1, -2, 110)}<div style="text-align:center;color:var(--good)">below, opens down</div></div></div>`] },
+      { say: 'Q6: vertex (−1, −4), opens up. Shift it <b>up 5</b> to (−1, 1) and it never crosses.', show: [`<div style="display:flex;gap:14px;justify-content:center">${bzPara(2, -1, -4, 110)}${bzPara(2, -1, 1, 110)}</div>`] },
+      { say: 'Q7: vertex in quadrant II is above the axis. Only <b>a &gt; 0</b> (opens up) guarantees no solutions.', show: [bzPara(.6, -2.5, 2.5, 140)] }
+    ],
+    game: { type: 'sort', ask: 'Does it ever hit the x-axis?', bins: ['Hits it', 'Never hits it'], why: 'Never hits = vertex on one side and opening away from the axis.',
+      items: [{ h: bzT('vertex above, opens up'), bin: 1 }, { h: bzT('vertex above, opens down'), bin: 0 }, { h: bzT('vertex below, opens up'), bin: 0 }, { h: bzT('vertex below, opens down'), bin: 1 }, { h: bzT('vertex on the x-axis'), bin: 0 }, { h: bzT('quadrant II, a &gt; 0'), bin: 1 }] },
+    recap: 'No real solutions = vertex on one side, opening away.' },
+  { id: 'disc', c: 'c5', tag: 'Q8', title: 'The discriminant',
+    learn: [
+      { say: 'The part under the root decides what kind of answers you get.', show: [mh(`${bzH('<i>b</i><sup>2</sup> − 4<i>ac</i>')}`)] },
+      { say: 'Positive: two real. A perfect square makes them rational.', show: [{ h: '100 → 2 real, rational', sm: 0 }, { h: '20 → 2 real, irrational', sm: 1 }] },
+      { say: 'Zero: one real. Negative: two imaginary.', show: [{ h: '0 → 1 real, rational', sm: 0 }, { h: `${MINUS}8 → 2 imaginary`, sm: 0 }] },
+      { say: 'Quiz Q8: make it = 0, then compute b² − 4ac.', show: [mh(`3<i>x</i><sup>2</sup> + 10<i>x</i> + 9 = 0`), mh(`100 ${MINUS} 108 = ${bzH(MINUS + '8')}`), { h: '2 imaginary solutions', sm: 1 }] }
+    ],
+    game: [
+      { type: 'sort', ask: 'Sort each discriminant.', bins: ['2 real, rational', '2 real, irrational', '1 real, rational', '2 imaginary'], why: 'Perfect square → rational. Not a square → irrational. 0 → one. Negative → imaginary.',
+        items: [{ h: '100', bin: 0 }, { h: '20', bin: 1 }, { h: '0', bin: 2 }, { h: MINUS + '8', bin: 3 }, { h: '49', bin: 0 }, { h: '12', bin: 1 }, { h: MINUS + '1', bin: 3 }] },
+      { type: 'match', ask: 'Match each quiz equation to its discriminant.', why: 'Make it = 0 first, then b² − 4ac.',
+        pairs: [[M('-3x^2 - 2x + 8 = 0'), '100'], [M('4x = 4x^2 + 1'), '0'], [M('3x^2 + 9 = -10x'), MINUS + '8']] }
+    ],
+    recap: '+ square: 2 rational. + not square: 2 irrational. 0: 1. −: 2 imaginary.' },
+  { id: 'sign', c: 'c3', tag: 'Q9', title: 'Sign charts',
+    learn: [
+      { say: 'Get 0 on one side and factor.', show: [M('x^2 - 8x + 12 < 0'), M('(x - 2)(x - 6) < 0')] },
+      { say: 'The zeros split the number line into regions.', show: [M('(x - 2)(x - 6) < 0'), `<span style="font:600 20px var(--ui)">&nbsp;region&nbsp; | <b>2</b> | &nbsp;region&nbsp; | <b>6</b> | &nbsp;region&nbsp;</span>`] },
+      { say: 'Test a number in each region. Keep the regions with the sign you want.', show: [`<span style="font:600 20px var(--ui)">test 0: <b>+</b> &nbsp;|&nbsp; test 4: ${bzH('<b>−</b>')} &nbsp;|&nbsp; test 7: <b>+</b></span>`, mh(`< 0 &nbsp;→&nbsp; ${bzH('(2, 6)')}`)] },
+      { say: '&lt; and &gt; get round brackets. ≤ and ≥ get square ones. ∞ is always round.', show: [mh('&lt; &nbsp;&gt; &nbsp;→ &nbsp;( )'), mh('≤ &nbsp;≥ &nbsp;→ &nbsp;[ ]')] }
+    ],
+    game: [
+      { type: 'tap', ask: `${M('2x^2 + 5x - 12 >= 0')} has zeros −4 and 3/2. Tap every region that works.`,
+        line: [{ h: bzT('<b>+</b> &nbsp;left of −4'), ok: 1 }, ' −4 ', { h: bzT('<b>−</b> &nbsp;between'), why: 'That region is negative, and you want ≥ 0.' }, ' 3/2 ', { h: bzT('<b>+</b> &nbsp;right of 3/2'), ok: 1 }], why: 'Keep the regions where the sign matches ≥ 0: positive.' },
+      { type: 'fill', ask: 'Now write it with the right brackets.', parts: [mh(`(${MINUS}∞, ${MINUS}4`), { a: ']', why: '≥ includes the zero, so use a square bracket.' }, ' ∪ ', { a: '[', why: '≥ includes the zero: square bracket.' }, mh(`${bzF('3', '2')}, ∞`), { a: ')', why: '∞ always gets a round bracket.' }], tiles: [']', '[', ')', '(', ')'] }
+    ],
+    recap: 'Zeros, test each region, keep the right sign. ≤ ≥ get [ ].' },
+  { id: 'derive', c: 'c4', tag: 'Q10', title: 'Deriving the formula',
+    learn: [
+      { say: 'The quadratic formula is just completing the square on ax² + bx + c = 0.', show: [M('ax^2 + bx + c = 0')] },
+      { say: 'Divide by a, move c over, add (b ÷ 2a)².', show: [mh(`<i>x</i><sup>2</sup> + ${bzF('<i>b</i>', '<i>a</i>')}<i>x</i> = ${MINUS}${bzF('<i>c</i>', '<i>a</i>')}`), mh(`(<i>x</i> + ${bzF('<i>b</i>', '2<i>a</i>')})<sup>2</sup> = ${bzF('<i>b</i><sup>2</sup> − 4<i>ac</i>', '4<i>a</i><sup>2</sup>')}`)] },
+      { say: 'Square root, move the b over, and there it is.', show: [mh(QF_H)] }
+    ],
+    game: { type: 'order', ask: 'Put the derivation in order.', why: 'Divide by a, complete the square, square root, solve.',
+      items: [mh('<i>ax</i><sup>2</sup> + <i>bx</i> + <i>c</i> = 0'), mh(`<i>x</i><sup>2</sup> + ${bzF('<i>b</i>', '<i>a</i>')}<i>x</i> = ${MINUS}${bzF('<i>c</i>', '<i>a</i>')}`), mh(`(<i>x</i> + ${bzF('<i>b</i>', '2<i>a</i>')})<sup>2</sup> = ${bzF('<i>b</i><sup>2</sup> − 4<i>ac</i>', '4<i>a</i><sup>2</sup>')}`), mh(`<i>x</i> + ${bzF('<i>b</i>', '2<i>a</i>')} = ±${bzF(bzR('<i>b</i><sup>2</sup> − 4<i>ac</i>'), '2<i>a</i>')}`), mh(QF_H)] },
+    recap: 'The formula is completing the square on ax² + bx + c = 0.' }
 ] };
 </script>
 
