@@ -9102,6 +9102,100 @@ BLITZ.u31 = { title: 'Quiz 3.1–3.3', topics: [
     game: { type: 'fill', ask: `Finish: ${M('(x - 8)^2 = -125')}.`, parts: [M('x = '), { a: '8', why: 'x − 8 = …, so add 8.' }, ' ± ', { a: '5', why: '125 = 25 × 5, and √25 = 5.' }, mh(`<i>i</i>${radH(5)}`)], tiles: ['8', MINUS + '8', '5', '25', '125'] },
     recap: 'Bracket alone, ± root, then undo the number inside.' }
 ] };
+
+/* ======================= Blitz content: Quiz 2.1–2.2 ======================= */
+/* a piecewise function written with a brace */
+const bzPW = (name, rows) => `<span style="display:inline-flex;align-items:center;gap:8px;text-align:left">${mh(`<i>${name}</i>(<i>x</i>) =`)}<span style="font:300 2.6em/1 var(--math)">{</span><span style="display:grid;grid-template-columns:auto auto;gap:4px 18px;font-size:.78em">${rows.map(([r, c]) => `<span>${mh(r)}</span><span>${mh(c)}</span>`).join('')}</span></span>`;
+const Q4PW = [[`${MINUS}(<i>x</i> + 3)<sup>2</sup> + 3`, '<i>x</i> &lt; −2'], [`(<i>x</i> ${MINUS} 1)<sup>2</sup> ${MINUS} 9`, '−2 ≤ <i>x</i> &lt; 3'], [`3<i>x</i> ${MINUS} 7`, '<i>x</i> ≥ 3']];
+const half = frH('1', '2');
+BLITZ.u2 = { title: 'Quiz 2.1–2.2', topics: [
+  { id: 'forms', c: 'c4', tag: 'All', title: 'The three forms',
+    learn: [
+      { say: '<b>Vertex form</b> shows the vertex.', show: [mh(`<i>y</i> = <i>a</i>(<i>x</i> ${MINUS} ${bzH('<i>h</i>')})<sup>2</sup> + ${bzH('<i>k</i>')}`)] },
+      { say: '<b>Intercept form</b> shows where it crosses the x-axis.', show: [mh(`<i>y</i> = <i>a</i>(<i>x</i> ${MINUS} ${bzH('<i>p</i>')})(<i>x</i> ${MINUS} ${bzH('<i>q</i>')})`)] },
+      { say: '<b>Standard form</b> is everything multiplied out.', show: [mh('<i>y</i> = <i>ax</i><sup>2</sup> + <i>bx</i> + <i>c</i>')] }
+    ],
+    game: { type: 'sort', ask: 'Sort each quiz function by its form.', bins: ['vertex', 'intercept', 'standard'], why: 'Squared bracket + k: vertex. Two brackets: intercept. Multiplied out: standard.',
+      items: [{ h: mh(`${half}(<i>x</i> ${MINUS} 6)<sup>2</sup> + 2`), bin: 0 }, { h: mh(`${MINUS}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1)`), bin: 1 }, { h: mh(`${MINUS}3<i>x</i><sup>2</sup> ${MINUS} 6<i>x</i> + 1`), bin: 2 }, { h: mh(`2(<i>x</i> + 4)<sup>2</sup> ${MINUS} 3`), bin: 0 }, { h: mh(`3<i>x</i>(<i>x</i> ${MINUS} 2)`), bin: 1 }, { h: mh(`<i>x</i><sup>2</sup> + 5`), bin: 2 }] },
+    recap: 'Vertex: a(x − h)² + k. Intercept: a(x − p)(x − q). Standard: ax² + bx + c.' },
+  { id: 'updown', c: 'c4', tag: 'Q1–3', title: 'Up or down, min or max',
+    learn: [
+      { say: 'Look at the sign of <b>a</b>, the number out front.', show: [`<div style="display:flex;gap:18px;justify-content:center;font:600 16px var(--ui)"><div>${bzPara(.6, 0, -2, 110)}<div style="text-align:center">a &gt; 0: opens up</div></div><div>${bzPara(-.6, 0, 2, 110)}<div style="text-align:center">a &lt; 0: opens down</div></div></div>`] },
+      { say: 'Opens up → the vertex is a <b>minimum</b>. Opens down → a <b>maximum</b>.', show: [`<div style="display:flex;gap:18px;justify-content:center;font:600 16px var(--ui)"><div>${bzPara(.6, 0, -2, 110)}<div style="text-align:center">${bzH('minimum')}</div></div><div>${bzPara(-.6, 0, 2, 110)}<div style="text-align:center">${bzH('maximum')}</div></div></div>`] },
+      { say: 'A minus out front of the brackets counts: −(x − 5)(x + 1) opens down.', show: [mh(`${bzH(MINUS)}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1) &nbsp;→&nbsp; maximum`)] }
+    ],
+    game: { type: 'sort', ask: 'Minimum or maximum?', bins: ['opens up · minimum', 'opens down · maximum'], why: 'Positive a opens up (minimum). Negative a opens down (maximum).',
+      items: [{ h: mh(`${half}(<i>x</i> ${MINUS} 6)<sup>2</sup> + 2`), bin: 0 }, { h: mh(`${MINUS}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1)`), bin: 1 }, { h: mh(`${MINUS}3<i>x</i><sup>2</sup> ${MINUS} 6<i>x</i> + 1`), bin: 1 }, { h: mh(`2<i>x</i><sup>2</sup> ${MINUS} 8`), bin: 0 }, { h: mh(`${MINUS}${half}(<i>x</i> + 2)<sup>2</sup>`), bin: 1 }, { h: mh(`(<i>x</i> + 3)(<i>x</i> ${MINUS} 1)`), bin: 0 }] },
+    recap: 'a > 0: up, minimum. a < 0: down, maximum.' },
+  { id: 'vtx', c: 'c4', tag: 'Q1', title: 'Reading the vertex',
+    learn: [
+      { say: 'In vertex form the vertex is <b>(h, k)</b>.', show: [mh(`<i>f</i>(<i>x</i>) = ${half}(<i>x</i> ${MINUS} ${bzH('6')})<sup>2</sup> + ${bzH('2')}`), mh('vertex (6, 2)')] },
+      { say: 'Careful: h <b>flips sign</b>. x + 3 means h = −3.', show: [mh(`${MINUS}2(<i>x</i> ${bzH('+ 3')})<sup>2</sup> ${MINUS} 1`), mh(`vertex (${bzH(MINUS + '3')}, ${MINUS}1)`)] },
+      { say: 'k keeps its sign.', show: [mh(`(<i>x</i> ${MINUS} 1)<sup>2</sup> ${bzH(MINUS + ' 9')}`), mh(`vertex (1, ${bzH(MINUS + '9')})`)] }
+    ],
+    game: { type: 'match', ask: 'Match each function to its vertex.', why: 'h flips sign, k doesn’t.',
+      pairs: [[mh(`${half}(<i>x</i> ${MINUS} 6)<sup>2</sup> + 2`), '(6, 2)'], [mh(`${MINUS}2(<i>x</i> + 3)<sup>2</sup> ${MINUS} 1`), `(${MINUS}3, ${MINUS}1)`], [mh(`(<i>x</i> ${MINUS} 1)<sup>2</sup> ${MINUS} 9`), `(1, ${MINUS}9)`], [mh(`${MINUS}(<i>x</i> + 4)<sup>2</sup> + 5`), `(${MINUS}4, 5)`]] },
+    recap: 'Vertex (h, k). The sign of h flips.' },
+  { id: 'dr', c: 'c4', tag: 'Q1', title: 'Domain and range',
+    learn: [
+      { say: 'The <b>domain</b> of any parabola is all real numbers.', show: [mh(`Domain: ${bzH('(−∞, ∞)')}`)] },
+      { say: 'The <b>range</b> starts at k, the height of the vertex.', show: [mh(`${half}(<i>x</i> ${MINUS} 6)<sup>2</sup> + ${bzH('2')}`), bzPara(.4, 0, -1.5, 120)] },
+      { say: 'Opens up: [k, ∞). Opens down: (−∞, k]. The vertex is included, so k gets a square bracket.', show: [mh(`Range: ${bzH('[')}2, ∞)`), { h: mh(`opens down from 5: (−∞, 5${bzH(']')}`), sm: 1 }] }
+    ],
+    game: [
+      { type: 'fill', ask: `Range of ${mh(`<i>f</i>(<i>x</i>) = ${half}(<i>x</i> ${MINUS} 6)<sup>2</sup> + 2`)}`, parts: [{ a: '[', why: 'The vertex is included: square bracket.' }, { a: '2', why: 'The range starts at k = 2.' }, ', ∞', { a: ')', why: '∞ always gets a round bracket.' }], tiles: ['[', '(', '2', '6', ')', ']'] },
+      { type: 'fill', ask: `Range of ${mh(`${MINUS}(<i>x</i> + 4)<sup>2</sup> + 5`)}`, parts: ['(−∞, ', { a: '5', why: 'k = 5, and it opens down.' }, { a: ']', why: 'The vertex is included: square bracket.' }], tiles: ['5', MINUS + '4', ']', ')'] }
+    ],
+    recap: 'Domain (−∞, ∞). Range from k, with [ ] at k.' },
+  { id: 'icept', c: 'c5', tag: 'Q2', title: 'Vertex from intercept form',
+    learn: [
+      { say: 'The zeros are p and q, the numbers in the brackets with their signs <b>flipped</b>.', show: [mh(`${MINUS}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1)`), mh(`zeros: ${bzH('5')} and ${bzH(MINUS + '1')}`)] },
+      { say: 'The vertex sits <b>halfway</b> between them.', show: [mh(`<i>x</i> = ${frH(`5 + (${MINUS}1)`, '2')} = ${bzH('2')}`)] },
+      { say: 'Plug that x back in to get the height.', show: [mh(`<i>g</i>(2) = ${MINUS}(2 ${MINUS} 5)(2 + 1) = ${MINUS}(${MINUS}3)(3) = ${bzH('9')}`), mh('vertex (2, 9), a maximum')] }
+    ],
+    game: { type: 'fill', ask: `Find the vertex of ${mh(`<i>g</i>(<i>x</i>) = ${MINUS}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1)`)}.`, parts: ['halfway: ' + M('x = '), { a: '2', why: '(5 + −1) ÷ 2 = 2.' }, ' &nbsp; height: ' + M('g(2) = '), { a: '9', why: '−(2 − 5)(2 + 1) = −(−3)(3) = 9.' }], tiles: ['2', '3', '9', MINUS + '9', '4'] },
+    recap: 'Zeros from the brackets, vertex halfway, then plug in.' },
+  { id: 'axis', c: 'c5', tag: 'Q3', title: 'Axis of symmetry',
+    learn: [
+      { say: 'In standard form, the axis of symmetry is x = −b ÷ 2a.', show: [mh(`<i>x</i> = ${MINUS}${frH('<i>b</i>', '2<i>a</i>')}`)] },
+      { say: 'For h(x) = −3x² − 6x + 1: a = −3, b = −6.', show: [mh(`${bzH(MINUS + '3')}<i>x</i><sup>2</sup> ${bzH(MINUS + ' 6')}<i>x</i> + 1`), mh(`<i>x</i> = ${MINUS}${frH(`${MINUS}6`, `2(${MINUS}3)`)} = ${frH('6', MINUS + '6')} = ${bzH(MINUS + '1')}`)] },
+      { say: 'Plug x = −1 in for the vertex.', show: [mh(`<i>h</i>(${MINUS}1) = ${MINUS}3 + 6 + 1 = ${bzH('4')}`), mh(`vertex (${MINUS}1, 4), a maximum`)] }
+    ],
+    game: { type: 'match', ask: 'Match each to its axis of symmetry.', why: 'x = −b ÷ 2a. Watch the signs.',
+      pairs: [[mh(`${MINUS}3<i>x</i><sup>2</sup> ${MINUS} 6<i>x</i> + 1`), mh(`<i>x</i> = ${MINUS}1`)], [mh(`<i>x</i><sup>2</sup> ${MINUS} 4<i>x</i> + 7`), mh('<i>x</i> = 2')], [mh('2<i>x</i><sup>2</sup> + 8<i>x</i>'), mh(`<i>x</i> = ${MINUS}2`)], [mh(`${MINUS}<i>x</i><sup>2</sup> + 6<i>x</i> ${MINUS} 1`), mh('<i>x</i> = 3')]] },
+    recap: 'Axis x = −b ÷ 2a, then plug in for the vertex.' },
+  { id: 'incdec', c: 'c5', tag: 'Q2', title: 'Increasing and decreasing',
+    learn: [
+      { say: 'Read the graph <b>left to right</b>, like reading a sentence.', show: [bzPara(-.5, 2, 3, 150)] },
+      { say: 'Opening down: it climbs until the vertex, then falls.', show: [bzPara(-.5, 2, 3, 150), `<span style="font:600 18px var(--ui)">${bzH('increasing')} up to x = 2 · then ${bzH('decreasing')}</span>`] },
+      { say: 'The vertex itself is neither, so use <b>round brackets</b>.', show: [mh('increasing (−∞, 2) &nbsp; decreasing (2, ∞)')] }
+    ],
+    game: { type: 'fill', ask: `${mh(`<i>g</i>(<i>x</i>) = ${MINUS}(<i>x</i> ${MINUS} 5)(<i>x</i> + 1)`)} has vertex (2, 9) and opens down.`, why: 'Opening down: increasing on the left of the vertex, decreasing on the right. Round brackets at the vertex.',
+      parts: ['increasing ', { a: '(−∞, 2)' }, ' &nbsp; decreasing ', { a: '(2, ∞)' }], tiles: ['(−∞, 2)', '(2, ∞)', '(−∞, 2]', '[2, ∞)', '(−∞, 9)'] },
+    recap: 'Left to right. Opening down: up then down. Round brackets.' },
+  { id: 'pw', c: 'c1', tag: 'Q4', title: 'Piecewise: pick the rule',
+    learn: [
+      { say: 'A piecewise function is a rulebook. Each rule owns some x values.', show: [bzPW('f', Q4PW)] },
+      { say: 'To find f(2), first find <b>which rule owns 2</b>. That’s the middle one.', show: [bzPW('f', Q4PW.map((r, i) => i === 1 ? [bzH(r[0]), bzH(r[1])] : r))] },
+      { say: 'Then plug into that rule only.', show: [mh(`<i>f</i>(2) = (2 ${MINUS} 1)<sup>2</sup> ${MINUS} 9 = ${bzH(MINUS + '8')}`)] },
+      { say: 'Watch the boundaries. −2 belongs to the rule with <b>≤</b>.', show: [mh(`<i>f</i>(${MINUS}2) = (${MINUS}2 ${MINUS} 1)<sup>2</sup> ${MINUS} 9 = ${bzH('0')}`)] }
+    ],
+    game: [
+      { type: 'sort', ask: 'Which rule owns each x?', bins: ['top: <i>x</i> &lt; −2', 'middle: −2 ≤ <i>x</i> &lt; 3', 'bottom: <i>x</i> ≥ 3'], why: 'Check the condition. At a boundary, the ≤ or ≥ side owns it.',
+        items: [{ h: M('x = -5'), bin: 0 }, { h: M('x = -2'), bin: 1 }, { h: M('x = 2'), bin: 1 }, { h: M('x = 3'), bin: 2 }, { h: M('x = 4'), bin: 2 }, { h: M('x = -3'), bin: 0 }] },
+      { type: 'match', ask: 'Match each to its value.', why: 'Pick the rule first, then plug in.',
+        pairs: [[mh(`<i>f</i>(${MINUS}2)`), '0'], [mh('<i>f</i>(2)'), MINUS + '8'], [mh('<i>f</i>(4)'), '5'], [mh(`<i>f</i>(${MINUS}3)`), '3']] }
+    ],
+    recap: 'Find the rule that owns x, then plug in. ≤ and ≥ own their boundary.' },
+  { id: 'dots', c: 'c1', tag: 'Q4', title: 'Filled and hollow dots',
+    learn: [
+      { say: 'Where a piece stops, it gets a dot.', show: [`<span style="font:600 20px var(--ui)"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--ink);vertical-align:-2px"></span> filled = included &nbsp;&nbsp; <span style="display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink);vertical-align:-3px"></span> hollow = not</span>`] },
+      { say: '<b>≤ and ≥</b> include the end: filled. <b>&lt; and &gt;</b> don’t: hollow.', show: [mh(`−2 ${bzH('≤')} <i>x</i> → filled at −2`), mh(`<i>x</i> ${bzH('&lt;')} 3 → hollow at 3`)] }
+    ],
+    game: { type: 'sort', ask: 'Filled or hollow at the end?', bins: ['filled ●', 'hollow ○'], why: '≤ and ≥ are filled. < and > are hollow.',
+      items: [{ h: M('x < -2'), bin: 1 }, { h: M('-2 <= x'), bin: 0 }, { h: M('x < 3'), bin: 1 }, { h: M('x >= 3'), bin: 0 }, { h: M('x > 0'), bin: 1 }, { h: M('x <= 5'), bin: 0 }] },
+    recap: '≤ ≥ filled. < > hollow.' }
+] };
 </script>
 
 <script>
