@@ -124,7 +124,7 @@ A multiplayer networking quiz party game. Skeletons stand on the sea floor aroun
 - **Practice vs Bots** for solo play.
 - After you answer, or get blasted, the right answer pops up on your screen only.
 - Right or wrong, your answer passes the cannon to the next skeleton. A wrong answer leaves the question up for them, and only right answers count toward a heart.
-- **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. Stuck? Everyone votes with **💡 HINT?**. Once every human has voted (bots go along), the answers nobody has found yet show as first letters and blanks. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer, or press **💡 HINT** to see the four choices first.
+- **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. Stuck? Everyone votes with **💡 HINT?**. Once every human has voted (bots go along), the answers nobody has found yet show as first letters and blanks. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer, or press **💡 HINT** to see the four choices first. Each one allows a single miss: the second wrong answer fires the cannon at whoever gave it.
 - Questions come from the Networking Study Guide (Units 1, 3, 4, 5, 6) and live in `cyber-party/js/questions.js`.
 - Multiplayer is peer-to-peer (WebRTC through [PeerJS](https://peerjs.com)): the host's browser runs the game. Some school networks block WebRTC; a home network or phone hotspot works.
 - Source repo: [magicianed/cyber-party](https://github.com/magicianed/cyber-party)

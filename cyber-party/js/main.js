@@ -263,7 +263,7 @@
         if (isMe(e.id)) $('answer').value = '';
         if (e.heart) { setTimeout(() => { SFX.heart(); floatAt(e.id, '+1 ♥', 'good'); }, 300); }
         break;
-      case 'wrong': SFX.wrong(); floatAt(e.id, '✗ ' + e.text, 'bad'); if (isMe(e.id)) shakeBar(); break;
+      case 'wrong': SFX.wrong(); floatAt(e.id, '✗ ' + e.text, 'bad'); if (isMe(e.id)) shakeBar(); if (e.strike === 1) toast('STRIKE ONE!', true); break;
       case 'used': SFX.wrong(); floatAt(e.id, e.text + ' already used', 'bad'); if (isMe(e.id)) shakeBar(); break;
       case 'cleared': SFX.cleared(); toast('TOPIC CLEARED!'); break;
       case 'hintVote': if (!isMe(e.id)) toast(`${e.name} wants a hint 💡`, true); break;
@@ -272,7 +272,7 @@
         SFX.humStop();
         const name = nameOf(e.id);
         Scene.fire(e.id, () => {
-          toast(isMe(e.id) ? (e.out ? "YOU'RE OUT!" : 'YOU GOT BLASTED!') : `${name.toUpperCase()} ${e.out ? 'IS OUT!' : 'GOT BLASTED!'}`);
+          toast((e.strikes ? 'STRIKE TWO! ' : '') + (isMe(e.id) ? (e.out ? "YOU'RE OUT!" : 'YOU GOT BLASTED!') : `${name.toUpperCase()} ${e.out ? 'IS OUT!' : 'GOT BLASTED!'}`));
         });
         if (e.reveal) setTimeout(() => reveal(`<div class="rq">${esc(e.question)}</div>Answer: <b>${esc(e.reveal)}</b>`, 3200), 500);
         $('answer').value = '';
@@ -379,7 +379,12 @@
     if (p) {
       $('topicChip').textContent = (p.unit.split(' · ')[0] + ' · ' + p.topic).toUpperCase();
       $('gkBadge').style.display = p.gk ? 'inline-block' : 'none';
-      $('foundCount').textContent = p.kind === 'list' ? `${p.used.length}/${p.total} FOUND` : '';
+      if (p.kind === 'list') $('foundCount').textContent = `${p.used.length}/${p.total} FOUND`;
+      else {
+        const marks = Array.from({ length: p.maxStrikes }, (_, i) => (i < p.strikes ? '✗' : '○')).join(' ');
+        $('foundCount').innerHTML = `STRIKES <span class="${p.strikes ? 'strk' : ''}">${marks}</span>`;
+        $('foundCount').title = `${p.maxStrikes} wrong answers on this question and the cannon fires`;
+      }
       $('promptText').textContent = p.text;
       $('promptText').classList.toggle('long', p.text.length > 110);
       const chips = p.kind === 'list' ? p.used.map((u) => `<span class="chip">${esc(u)}</span>`).join('') : '';

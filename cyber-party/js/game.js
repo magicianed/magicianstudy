@@ -3,7 +3,8 @@
 (function () {
   const { UNITS, matchAnswer, matchMcq } = window.CP_QUESTIONS;
   const MAX_PLAYERS = 8;
-  const HEART_EVERY = 6;          // correct answers needed to earn a heart back
+  const HEART_EVERY = 6;
+  const MCQ_STRIKES = 2;          // wrong answers a test question allows; the last one fires the cannon          // correct answers needed to earn a heart back
   const FUSES = { short: [9, 18], normal: [14, 28], long: [22, 40] };
   const BLAST_PAUSE = 2600;       // ms between the blast and the next round
   const BOT_NAMES = ['Bonesy', 'Rattles', 'Sir Femur', 'Clavicle', 'Tibia Tina', 'Marrow', 'Skully', 'Patella'];
@@ -245,8 +246,12 @@
         this.nextItem();
         this.advanceTurn(p.id);
       } else {
-        // Wrong: the question stays, and the cannon moves on to the next skeleton.
-        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
+        // Wrong: a strike. The question stays and the cannon moves on, but the
+        // second strike on a test question fires the cannon at whoever made it,
+        // so nobody can just run through the four choices.
+        it.strikes = (it.strikes || 0) + 1;
+        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40), strike: it.strikes });
+        if (it.strikes >= MCQ_STRIKES) { this.blast('strikes'); return; }
         this.revealTo(p, { ok: false, typed: text.slice(0, 40), answer: it.src.answer, full: it.src.options[it.src.a] });
         this.advanceTurn(p.id);
       }
@@ -296,7 +301,7 @@
       this.dirty = true;
     }
 
-    blast() {
+    blast(why) {
       const p = this.get(this.turn);
       if (!p) return;
       p.hearts--;
@@ -304,7 +309,7 @@
       clearTimeout(p.botTimer);
       let reveal = null;
       if (this.item && this.item.kind === 'mcq') reveal = this.item.src.answer;
-      this.event({ k: 'blast', id: p.id, out: !p.alive, reveal, question: reveal ? this.item.text : null });
+      this.event({ k: 'blast', id: p.id, out: !p.alive, reveal, question: reveal ? this.item.text : null, strikes: why === 'strikes' });
       if (this.item && this.item.kind === 'list') this.revealTo(p, { ok: false, blasted: true, others: this.openAnswers(this.item) });
       this.pendingNext = !!reveal;   // show the next question once the next round starts
       this.phase = 'blast';
@@ -376,7 +381,7 @@
             hint: it.hintOn ? this.openAnswers(it).slice(0, 5).map(maskAnswer) : null,
           };
         }
-        else prompt = { kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk };
+        else prompt = { kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk, strikes: it.strikes || 0, maxStrikes: MCQ_STRIKES };
       }
       return {
         phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId,

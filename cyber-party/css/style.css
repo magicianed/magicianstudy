@@ -144,6 +144,7 @@ input:focus { border-color: #ffd23f; }
 #topicChip { color: #8fd8ff; }
 #gkBadge { color: #1a1030; background: #ffd23f; padding: 0 calc(var(--u) * 1.2); border-radius: calc(var(--u) * 0.8); display: none; }
 #foundCount { margin-left: auto; color: #ffd23f; }
+#foundCount .strk { color: #ff7a8a; }
 #promptText { font-family: 'DotGothic16', monospace; font-size: 1.05em; margin-top: calc(var(--u) * 0.8); line-height: 1.15; }
 #promptText.long { font-size: 0.9em; }
 #usedChips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); margin-top: calc(var(--u) * 1.4); }
