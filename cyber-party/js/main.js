@@ -1,0 +1,422 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const Scene = window.CP_Scene, Net = window.CP_Net, SFX = window.CP_SFX;
+  const { UNITS } = window.CP_QUESTIONS;
+  const COLORS = window.CP_COLORS;
+
+  // ---------- prefs ----------
+  const me = {
+    name: localStorage.getItem('cp-name') || '',
+    color: localStorage.getItem('cp-color') || COLORS[Math.floor(Math.random() * COLORS.length)],
+  };
+  $('name').value = me.name;
+  $('name').addEventListener('input', () => { me.name = $('name').value.trim(); localStorage.setItem('cp-name', me.name); });
+  function drawSwatches() {
+    $('swatches').innerHTML = '';
+    for (const c of COLORS) {
+      const b = document.createElement('button');
+      b.className = 'sw' + (c === me.color ? ' sel' : '');
+      b.style.background = c; b.title = 'Bandana colour';
+      b.onclick = () => { me.color = c; localStorage.setItem('cp-color', c); drawSwatches(); SFX.click(); };
+      $('swatches').appendChild(b);
+    }
+  }
+  drawSwatches();
+  const joinParam = new URLSearchParams(location.search).get('join');
+  if (joinParam) $('code').value = joinParam.toUpperCase().slice(0, 4);
+
+  const homeErr = document.createElement('div');
+  homeErr.id = 'homeErr';
+  homeErr.style.cssText = 'color:#ff8a9a;font-size:.8em;margin-top:calc(var(--u)*2);text-align:center;min-height:1em';
+  document.querySelector('.home-card').appendChild(homeErr);
+
+  Scene.init($('scene'));
+
+  // ---------- screens ----------
+  function show(id) {
+    for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
+  }
+  let toastTimer = null;
+  function toast(text, small, ms) {
+    const t = $('toast');
+    t.textContent = text; t.classList.toggle('small', !!small); t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms || 1500);
+  }
+  let revealTimer = null;
+  function reveal(html, ms) {
+    const r = $('reveal');
+    r.innerHTML = html; r.classList.add('on');
+    clearTimeout(revealTimer); revealTimer = setTimeout(() => r.classList.remove('on'), ms || 3000);
+  }
+
+  // ---------- session ----------
+  let sess = null;      // {role:'host'|'client', game, peer, conn, conns, myId}
+  let state = null;
+  let busyToken = 0;
+
+  const hello = () => ({ t: 'hello', v: 1, name: me.name || 'Skeleton', color: me.color });
+  const safeSend = (conn, msg) => { try { if (conn && conn.open) conn.send(msg); } catch (e) {} };
+
+  function send(msg) {
+    if (!sess) return;
+    if (sess.role === 'host') sess.game.handle(sess.myId, msg);
+    else safeSend(sess.conn, msg);
+  }
+
+  function startHosting({ peer, code, quick, practice }) {
+    const myId = 'h-' + Math.random().toString(36).slice(2, 9);
+    const conns = {};
+    const game = new window.CP_HostGame({
+      code, quick, practice,
+      broadcast: (msg) => { for (const id in conns) safeSend(conns[id], msg); onMessage(msg); },
+      sendTo: (id, msg) => { if (id === myId) onMessage(msg); else if (conns[id]) safeSend(conns[id], msg); },
+    });
+    sess = { role: 'host', game, peer, conns, myId };
+    game.addPlayer({ id: myId, name: me.name || 'Skeleton', color: me.color });
+    if (practice) { game.addBot(); game.addBot(); }
+    if (peer) {
+      peer.on('connection', (conn) => {
+        conn.on('data', (msg) => {
+          if (!conn._pid) {
+            if (!msg || msg.t !== 'hello') return;
+            const id = conn.peer;
+            const err = game.addPlayer({ id, name: msg.name, color: msg.color });
+            if (err) { safeSend(conn, { t: 'reject', reason: err }); setTimeout(() => conn.close(), 600); return; }
+            conn._pid = id; conns[id] = conn;
+            safeSend(conn, { t: 'welcome', you: id, code, quick: !!quick });
+            game.dirty = true;
+            return;
+          }
+          game.handle(conn._pid, msg);
+        });
+        const gone = () => { if (conn._pid && conns[conn._pid] === conn) { delete conns[conn._pid]; game.removePlayer(conn._pid); } };
+        conn.on('close', gone);
+        conn.on('error', gone);
+      });
+      // If the link to the matchmaking server drops, get it back so new people can still join.
+      peer.on('disconnected', () => { if (sess && sess.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1000); });
+    }
+    game.tick();
+  }
+
+  // A quick play host who is still alone keeps checking lower-numbered rooms,
+  // so two lone players never sit waiting in different rooms.
+  function watchQuickMerge(mySess) {
+    let busyMerge = false;
+    const timer = setInterval(async () => {
+      if (sess !== mySess) { clearInterval(timer); return; }
+      const g = mySess.game;
+      if (busyMerge || g.players.length !== 1 || g.phase !== 'lobby' || mySess.slot <= 1) return;
+      busyMerge = true;
+      try {
+        const r = await Net.quickMerge(hello(), mySess.slot);
+        if (r && sess === mySess && g.players.length === 1 && g.phase === 'lobby') {
+          clearInterval(timer);
+          g.destroy(); try { mySess.peer.destroy(); } catch (e) {}
+          sess = null; startClient(r);
+        } else if (r) { try { r.conn.close(); r.peer.destroy(); } catch (e) {} }
+      } catch (e) {}
+      busyMerge = false;
+    }, 7000);
+  }
+
+  function startClient({ peer, conn, welcome }) {
+    sess = { role: 'client', peer, conn, myId: welcome.you };
+    conn.on('data', onMessage);
+    const lost = () => { if (sess && sess.conn === conn) endSession('Lost connection to the party host.'); };
+    conn.on('close', lost);
+    conn.on('error', lost);
+  }
+
+  function endSession(message) {
+    const s = sess; sess = null; state = null;
+    if (s) {
+      if (s.game) s.game.destroy();
+      try { if (s.conn) s.conn.close(); } catch (e) {}
+      try { if (s.peer) s.peer.destroy(); } catch (e) {}
+    }
+    SFX.humStop();
+    Scene.setMode('menu');
+    for (const id in tagEls) { tagEls[id].remove(); delete tagEls[id]; }
+    show('home');
+    homeErr.textContent = message || '';
+    if (history.replaceState && location.search.includes('join=')) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]join=[A-Za-z]*/, '').replace(/^&/, '?'));
+  }
+
+  function busy(msg) { $('busyMsg').textContent = msg; show('busy'); }
+
+  async function begin(fn) {
+    SFX.unlock(); SFX.click();
+    homeErr.textContent = '';
+    if (!me.name) { me.name = 'Skeleton' + Math.floor(Math.random() * 90 + 10); $('name').value = me.name; localStorage.setItem('cp-name', me.name); }
+    const token = ++busyToken;
+    try {
+      const res = await fn((m) => { if (token === busyToken) busy(m); });
+      if (token !== busyToken) { // cancelled while we waited
+        try { if (res && res.conn) res.conn.close(); } catch (e) {}
+        try { if (res && res.peer) res.peer.destroy(); } catch (e) {}
+        return;
+      }
+    } catch (e) {
+      if (token !== busyToken) return;
+      console.warn(e);
+      endSession(e.message || 'Something went wrong.');
+    }
+  }
+
+  $('btnCancel').onclick = () => { busyToken++; endSession(''); };
+
+  $('btnQuick').onclick = () => begin(async (status) => {
+    status('Looking for a room…');
+    const r = await Net.quickPlay(hello(), status);
+    if (r.role === 'host') { startHosting({ peer: r.peer, code: null, quick: true }); sess.slot = r.slot; watchQuickMerge(sess); }
+    else startClient(r);
+    return r;
+  });
+  $('btnHost').onclick = () => begin(async (status) => {
+    status('Opening a party…');
+    const r = await Net.hostParty();
+    startHosting({ peer: r.peer, code: r.code });
+    return r;
+  });
+  $('btnJoin').onclick = () => {
+    const code = $('code').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) { homeErr.textContent = 'Party codes are 4 letters.'; $('code').focus(); return; }
+    begin(async (status) => {
+      status(`Joining ${code}…`);
+      const r = await Net.joinParty(code, hello());
+      startClient(r);
+      return r;
+    });
+  };
+  $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnJoin').click(); });
+  $('btnPractice').onclick = () => begin(async () => { startHosting({ peer: null, practice: true }); return null; });
+  $('btnHow').onclick = () => { SFX.click(); $('howto').classList.add('on'); };
+  $('btnHowClose').onclick = () => { SFX.click(); $('howto').classList.remove('on'); };
+  $('btnLeave').onclick = () => endSession('');
+  $('btnOverLeave').onclick = () => endSession('');
+  $('btnStart').onclick = () => { SFX.click(); send({ t: 'start' }); };
+  $('btnAgain').onclick = () => { SFX.click(); send({ t: 'again' }); };
+  $('btnBot').onclick = () => { SFX.click(); send({ t: 'addBot' }); };
+  $('btnCopy').onclick = async () => {
+    if (!state || !state.code) return;
+    const url = location.origin + location.pathname + '?join=' + state.code;
+    try { await navigator.clipboard.writeText(url); toast('Invite link copied!', true); }
+    catch (e) { prompt('Copy this invite link:', url); }
+  };
+  $('btnMute').onclick = () => { const m = SFX.toggle(); $('btnMute').classList.toggle('off', m); };
+  $('btnMute').classList.toggle('off', SFX.muted);
+
+  // ---------- answering ----------
+  let typingAt = 0, typingTimer = null;
+  $('answer').addEventListener('input', () => {
+    const now = Date.now();
+    const push = () => { typingAt = Date.now(); send({ t: 'typing', text: $('answer').value }); };
+    clearTimeout(typingTimer);
+    if (now - typingAt > 90) push(); else typingTimer = setTimeout(push, 90);
+  });
+  $('answer').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const v = $('answer').value.trim(); if (v) send({ t: 'answer', text: v }); }
+  });
+  function shakeBar() { const b = $('answerBar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+  $('btnHint').onclick = () => {
+    SFX.click();
+    const open = !$('hints').classList.contains('open');
+    $('hints').classList.toggle('open', open); $('btnHint').classList.toggle('open', open);
+    if ($('answerBar').classList.contains('on')) $('answer').focus();
+  };
+
+  // ---------- messages from the host ----------
+  function onMessage(msg) {
+    if (!msg) return;
+    if (msg.t === 'state') { const prev = state; state = msg.s; render(prev); }
+    else if (msg.t === 'ev') onEvent(msg.e);
+    else if (msg.t === 'kicked') endSession('You were removed from the party.');
+  }
+
+  const nameOf = (id) => { const p = state && state.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
+  const isMe = (id) => sess && id === sess.myId;
+
+  function floatAt(id, text, cls) {
+    const s = Scene.seat(id); if (!s) return;
+    const d = document.createElement('div');
+    d.className = 'float ' + cls; d.textContent = text;
+    d.style.left = (s.x / Scene.W * 100) + '%'; d.style.top = ((s.y - 50) / Scene.H * 100) + '%';
+    $('floaters').appendChild(d);
+    setTimeout(() => d.remove(), 1500);
+  }
+
+  function onEvent(e) {
+    switch (e.k) {
+      case 'join': if (state && !isMe(e.id)) { SFX.join(); toast(`${e.name} joined`, true); } break;
+      case 'leave': toast(`${e.name} left`, true); break;
+      case 'start': toast('GO!'); SFX.yourTurn(); break;
+      case 'correct':
+        SFX.correct(); Scene.pose(e.id, 'cheer', 0.7); Scene.confettiAt(e.id);
+        setTimeout(() => floatAt(e.id, '✓ ' + e.text, 'good'), 20);
+        if (isMe(e.id)) $('answer').value = '';
+        if (e.heart) { setTimeout(() => { SFX.heart(); floatAt(e.id, '+1 ♥', 'good'); }, 300); }
+        break;
+      case 'wrong': SFX.wrong(); floatAt(e.id, '✗ ' + e.text, 'bad'); if (isMe(e.id)) shakeBar(); break;
+      case 'used': SFX.wrong(); floatAt(e.id, e.text + ' already used', 'bad'); if (isMe(e.id)) shakeBar(); break;
+      case 'cleared': SFX.cleared(); toast('TOPIC CLEARED!'); break;
+      case 'blast': {
+        SFX.humStop();
+        const name = nameOf(e.id);
+        Scene.fire(e.id, () => {
+          toast(isMe(e.id) ? (e.out ? "YOU'RE OUT!" : 'YOU GOT BLASTED!') : `${name.toUpperCase()} ${e.out ? 'IS OUT!' : 'GOT BLASTED!'}`);
+        });
+        if (e.reveal) setTimeout(() => reveal(`<div class="rq">${esc(e.question)}</div>Answer: <b>${esc(e.reveal)}</b>`, 3200), 500);
+        $('answer').value = '';
+        break;
+      }
+      case 'win':
+        SFX.win();
+        if (e.id) { Scene.pose(e.id, 'cheer', 999); setTimeout(() => Scene.confettiAt(e.id), 200); }
+        break;
+    }
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- drawing the state ----------
+  function render(prev) {
+    const s = state; if (!s || !sess) return;
+    const myId = sess.myId;
+    const amHost = s.hostId === myId;
+    const inGame = s.phase === 'playing' || s.phase === 'blast';
+
+    Scene.setPlayers(s.players);
+    if (inGame) {
+      Scene.setMode('game');
+      Scene.setTurn(s.turn);
+      Scene.setCharge(s.phase === 'playing' ? s.charge : 0);
+      if (s.phase === 'playing') SFX.humSet(s.charge); else SFX.humStop();
+    } else {
+      Scene.setMode('lobby');
+      SFX.humStop();
+    }
+
+    if (s.phase === 'lobby' || s.phase === 'countdown') { show('lobby'); renderLobby(s, amHost); }
+    else if (inGame) { show('hud'); renderHud(s, prev, myId); }
+    else if (s.phase === 'over') { show('over'); renderOver(s, amHost, prev); }
+    renderTags(s, myId);
+  }
+
+  function seg(el, options, current, onPick, locked) {
+    el.innerHTML = '';
+    for (const [val, label] of options) {
+      const b = document.createElement('button');
+      const on = Array.isArray(current) ? current.includes(val) : current === val;
+      b.className = on ? 'on' : ''; b.textContent = label;
+      if (!locked) b.onclick = () => { SFX.click(); onPick(val); };
+      el.appendChild(b);
+    }
+  }
+
+  function renderLobby(s, amHost) {
+    $('roomKind').textContent = s.quick ? 'QUICK PLAY' : s.practice ? 'PRACTICE' : 'PARTY CODE';
+    $('roomCode').textContent = s.quick ? 'PUBLIC' : s.practice ? 'VS BOTS' : s.code;
+    $('btnCopy').style.display = s.code ? '' : 'none';
+    const n = s.players.length;
+    let status;
+    if (s.quick) status = s.phase === 'countdown' ? `Game starts in ${s.countdown}… (${n}/8 skeletons)` : 'Waiting for one more skeleton to join… Share the site with a friend and have them hit Quick Play.';
+    else if (s.practice) status = 'Add or remove bots, pick your questions, then start.';
+    else status = `${n}/8 skeletons in the party · ` + (amHost ? (n < 2 ? 'send your friend the code or invite link' : 'start when everyone is here') : 'waiting for the host to start');
+    $('lobbyStatus').textContent = status;
+
+    const locked = !amHost || s.quick;
+    document.querySelector('.lobby-card').classList.toggle('locked', locked);
+    const st = s.settings;
+    const set = (patch) => send({ t: 'settings', settings: Object.assign({}, st, patch) });
+    seg($('setLives'), [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], st.lives, (v) => set({ lives: v }), locked);
+    seg($('setFuse'), [['short', 'SHORT'], ['normal', 'NORMAL'], ['long', 'LONG']], st.fuse, (v) => set({ fuse: v }), locked);
+    seg($('setMode'), [['mixed', 'MIXED'], ['test', 'TEST ONLY'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v }), locked);
+    seg($('setUnits'), UNITS.map((u) => [u.id, u.short]), st.units, (v) => {
+      const has = st.units.includes(v);
+      const next = has ? st.units.filter((x) => x !== v) : st.units.concat(v);
+      if (next.length) set({ units: next });
+    }, locked);
+
+    $('btnBot').style.display = amHost && !s.quick ? '' : 'none';
+    $('btnBot').disabled = n >= 8;
+    $('btnStart').style.display = amHost && !s.quick ? '' : 'none';
+    $('btnStart').disabled = !(n >= 2 || (s.practice && n >= 1));
+  }
+
+  let choiceKey = '';
+  function renderHud(s, prev, myId) {
+    const p = s.prompt;
+    const myTurn = s.turn === myId && s.phase === 'playing';
+    const mine = s.players.find((x) => x.id === myId);
+    if (p) {
+      $('topicChip').textContent = (p.unit.split(' · ')[0] + ' · ' + p.topic).toUpperCase();
+      $('gkBadge').style.display = p.gk ? 'inline-block' : 'none';
+      $('foundCount').textContent = p.kind === 'list' ? `${p.used.length}/${p.total} FOUND` : '';
+      $('promptText').textContent = p.text;
+      $('promptText').classList.toggle('long', p.text.length > 110);
+      const chips = p.kind === 'list' ? p.used.map((u) => `<span class="chip">${esc(u)}</span>`).join('') : '';
+      if ($('usedChips').innerHTML !== chips) $('usedChips').innerHTML = chips;
+      const key = p.kind === 'mcq' ? p.text : '';
+      if (key !== choiceKey) {
+        choiceKey = key;
+        $('hints').classList.remove('open'); $('btnHint').classList.remove('open');
+        $('hints').innerHTML = p.kind === 'mcq' ? p.hints.map((h) => `<li>${esc(h)}</li>`).join('') : '';
+      }
+      $('btnHint').classList.toggle('on', p.kind === 'mcq');
+      $('answer').placeholder = p.kind === 'mcq' ? 'type your answer + enter' : 'name one + enter';
+    }
+    const wantInput = myTurn && !!p;
+    const bar = $('answerBar');
+    if (wantInput && !bar.classList.contains('on')) { bar.classList.add('on'); $('answer').value = ''; setTimeout(() => $('answer').focus(), 0); }
+    if (!wantInput) bar.classList.remove('on');
+    if (myTurn && (!prev || prev.turn !== myId || prev.phase !== 'playing')) SFX.yourTurn();
+
+    let wait = '';
+    if (s.phase === 'playing') {
+      if (!myTurn) wait = (mine && !mine.alive ? "You're out · watching · " : '') + `<b>${esc(nameOf(s.turn))}</b> is answering…`;
+    }
+    if ($('waitBar').innerHTML !== wait) $('waitBar').innerHTML = wait;
+  }
+
+  function renderOver(s, amHost, prev) {
+    const w = s.players.find((p) => p.id === s.winner);
+    $('winnerName').textContent = w ? (w.id === sess.myId ? 'YOU WIN!' : w.name.toUpperCase() + ' WINS!') : 'NOBODY WINS';
+    const rows = s.players.slice().sort((a, b) => b.correct - a.correct).map((p) => `${esc(p.name)}: ${p.correct} right`);
+    $('scoreList').innerHTML = rows.join(' · ');
+    $('btnAgain').style.display = amHost && !s.quick ? '' : 'none';
+    $('overNote').textContent = s.quick ? 'Next game starts in a few seconds…' : (amHost ? '' : 'Waiting for the host to start another round…');
+  }
+
+  // name tags + speech bubbles over the skeletons
+  const tagEls = {};
+  function renderTags(s, myId) {
+    const keep = new Set();
+    for (const p of s.players) {
+      const seat = Scene.seat(p.id); if (!seat) continue;
+      keep.add(p.id);
+      let el = tagEls[p.id];
+      if (!el) {
+        el = document.createElement('div'); el.className = 'tag';
+        el.innerHTML = '<span class="nm"></span><div class="bubble"></div>';
+        $('tags').appendChild(el); tagEls[p.id] = el;
+      }
+      el.style.setProperty('--c', p.color);
+      el.style.left = (seat.x / Scene.W * 100) + '%';
+      el.style.top = ((seat.y - 33) / Scene.H * 100) + '%';
+      const crown = !s.quick && !s.practice && p.id === s.hostId ? '♛ ' : '';
+      const nm = crown + esc(p.name) + (p.id === myId ? ' <span class="me">(you)</span>' : '') + (p.isBot ? ' 🤖' : '');
+      const n = el.querySelector('.nm'); if (n.innerHTML !== nm) n.innerHTML = nm;
+      const inGame = s.phase === 'playing' || s.phase === 'blast';
+      el.classList.toggle('turn', inGame && s.turn === p.id && p.alive);
+      el.classList.toggle('out', inGame && !p.alive);
+      const typed = inGame && s.turn === p.id && s.typing && s.typing[p.id] ? s.typing[p.id] : '';
+      const b = el.querySelector('.bubble'); if (b.textContent !== typed) b.textContent = typed;
+    }
+    for (const id in tagEls) if (!keep.has(id)) { tagEls[id].remove(); delete tagEls[id]; }
+  }
+
+  show('home');
+  Scene.setMode('menu');
+  window.__cp = { get state() { return state; }, get sess() { return sess; } }; // handy for debugging
+})();

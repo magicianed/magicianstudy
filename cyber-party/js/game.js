@@ -1,0 +1,347 @@
+// The game itself. Runs only in the host's browser; everyone else just sends
+// their answers here and draws the state this sends back.
+(function () {
+  const { UNITS, matchAnswer, matchMcq } = window.CP_QUESTIONS;
+  const MAX_PLAYERS = 8;
+  const HEART_EVERY = 6;          // correct answers needed to earn a heart back
+  const FUSES = { short: [9, 18], normal: [14, 28], long: [22, 40] };
+  const BLAST_PAUSE = 2600;       // ms between the blast and the next round
+  const BOT_NAMES = ['Bonesy', 'Rattles', 'Sir Femur', 'Clavicle', 'Tibia Tina', 'Marrow', 'Skully', 'Patella'];
+
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  class HostGame {
+    constructor(opts) {
+      this.code = opts.code || null;
+      this.quick = !!opts.quick;
+      this.practice = !!opts.practice;
+      this.broadcast = opts.broadcast;     // (msg) => send to everyone
+      this.sendTo = opts.sendTo;           // (id, msg) => send to one player
+      this.hostId = null;
+      this.players = [];
+      this.phase = 'lobby';
+      this.settings = { lives: 2, fuse: 'normal', units: UNITS.map((u) => u.id), mode: 'mixed' };
+      this.typing = {};
+      this.deck = []; this.deckPos = 0; this.item = null;
+      this.turn = null; this.roundStart = 0; this.fuseMs = 0;
+      this.countdownEnd = 0; this.overAt = 0; this.winner = null; this.nextRoundAt = 0;
+      this.lastReveal = null;
+      this.timer = setInterval(() => this.tick(), 100);
+      this.dirty = true; this.lastSent = 0;
+    }
+
+    destroy() { clearInterval(this.timer); for (const p of this.players) clearTimeout(p.botTimer); }
+
+    // ---------- players ----------
+    addPlayer(info) {
+      if (this.players.length >= MAX_PLAYERS) return 'full';
+      if (this.phase !== 'lobby' && this.phase !== 'countdown') return 'in-game';
+      let name = String(info.name || 'Skeleton').trim().slice(0, 14) || 'Skeleton';
+      const taken = new Set(this.players.map((p) => p.name.toLowerCase()));
+      let n = 2, base = name;
+      while (taken.has(name.toLowerCase())) name = `${base} ${n++}`;
+      const used = new Set(this.players.map((p) => p.color));
+      let color = info.color || '#ff5c7a';
+      if (used.has(color)) color = window.CP_COLORS.find((c) => !used.has(c)) || color;
+      const p = { id: info.id, name, color, hearts: this.settings.lives, maxHearts: this.settings.lives, alive: true, isBot: !!info.isBot, correct: 0, toward: 0, connected: true };
+      this.players.push(p);
+      if (!this.hostId) this.hostId = p.id;
+      this.event({ k: 'join', id: p.id, name: p.name });
+      this.dirty = true;
+      return null;
+    }
+
+    addBot() {
+      const used = new Set(this.players.map((p) => p.name));
+      const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot';
+      return this.addPlayer({ id: 'bot-' + Math.random().toString(36).slice(2, 8), name, isBot: true });
+    }
+
+    removePlayer(id) {
+      const i = this.players.findIndex((p) => p.id === id);
+      if (i < 0) return;
+      const p = this.players[i];
+      clearTimeout(p.botTimer);
+      if (this.phase === 'lobby' || this.phase === 'countdown' || this.phase === 'over') {
+        this.players.splice(i, 1);
+      } else {
+        p.alive = false; p.hearts = 0; p.connected = false;
+        if (this.turn === id) this.advanceTurn(id);
+        this.checkWin();
+      }
+      delete this.typing[id];
+      this.event({ k: 'leave', id, name: p.name });
+      if (this.hostId === id) this.hostId = this.players[0] ? this.players[0].id : null;
+      this.dirty = true;
+    }
+
+    alive() { return this.players.filter((p) => p.alive); }
+    get(id) { return this.players.find((p) => p.id === id); }
+
+    // ---------- questions ----------
+    buildDeck() {
+      const units = UNITS.filter((u) => this.settings.units.includes(u.id));
+      const topics = [];
+      for (const u of (units.length ? units : UNITS)) for (const t of u.topics) topics.push({ unit: u.name, t });
+      shuffle(topics);
+      this.deck = [];
+      for (const { unit, t } of topics) {
+        let items = t.items.filter((it) => this.settings.mode === 'mixed' || (this.settings.mode === 'test' ? it.type === 'mcq' : it.type === 'list'));
+        if (!items.length) continue;
+        // Within a topic: "name one" lists and test questions, shuffled.
+        for (const it of shuffle(items.slice())) this.deck.push({ unit, topic: t.title, it });
+      }
+      this.deckPos = -1;
+    }
+
+    nextItem() {
+      this.deckPos++;
+      if (this.deckPos >= this.deck.length) { this.buildDeck(); this.deckPos = 0; }
+      const d = this.deck[this.deckPos];
+      const it = d.it;
+      if (it.type === 'list') {
+        this.item = { kind: 'list', unit: d.unit, topic: d.topic, text: it.q, src: it, used: [] };
+      } else {
+        const order = shuffle(it.options.map((_, i) => i));
+        this.item = { kind: 'mcq', unit: d.unit, topic: d.topic, text: it.q, src: it, order, gk: it.gk };
+      }
+      this.dirty = true;
+    }
+
+    // ---------- flow ----------
+    canStart() { return this.players.length >= 2 || (this.practice && this.players.length >= 1); }
+
+    start() {
+      if (this.phase !== 'lobby' && this.phase !== 'countdown') return;
+      if (!this.canStart()) return;
+      for (const p of this.players) {
+        p.hearts = this.settings.lives; p.maxHearts = this.settings.lives; p.alive = true; p.correct = 0; p.toward = 0;
+      }
+      this.winner = null; this.lastReveal = null; this.pendingNext = false;
+      this.buildDeck();
+      this.nextItem();
+      this.phase = 'playing';
+      this.turn = shuffle(this.players.slice())[0].id;
+      this.event({ k: 'start' });
+      this.startRound();
+    }
+
+    startRound() {
+      const [a, b] = FUSES[this.settings.fuse] || FUSES.normal;
+      this.fuseMs = rand(a, b) * 1000;
+      this.roundStart = Date.now();
+      this.phase = 'playing';
+      this.typing = {};
+      this.dirty = true;
+      this.onTurn();
+    }
+
+    charge() {
+      if (this.phase !== 'playing') return 0;
+      const f = Math.min(1, (Date.now() - this.roundStart) / this.fuseMs);
+      // Grows unevenly so you can't count exactly how long is left.
+      return Math.min(1, Math.max(0, f * 0.92 + Math.sin(f * 17) * 0.03));
+    }
+
+    nextAliveAfter(id) {
+      const n = this.players.length;
+      let i = this.players.findIndex((p) => p.id === id);
+      for (let k = 1; k <= n; k++) {
+        const p = this.players[(i + k + n) % n];
+        if (p && p.alive) return p.id;
+      }
+      return null;
+    }
+
+    advanceTurn(fromId) {
+      this.turn = this.nextAliveAfter(fromId);
+      this.typing = {};
+      this.dirty = true;
+      this.onTurn();
+    }
+
+    onTurn() {
+      const p = this.get(this.turn);
+      if (p && p.isBot && this.phase === 'playing') this.botThink(p);
+    }
+
+    handle(id, msg) {
+      const p = this.get(id);
+      if (!p || !msg) return;
+      if (msg.t === 'typing') {
+        if (this.phase === 'playing' && this.turn === id) { this.typing[id] = String(msg.text || '').slice(0, 40); this.dirty = true; }
+        return;
+      }
+      if (msg.t === 'start' && id === this.hostId) { this.start(); return; }
+      if (msg.t === 'again' && id === this.hostId && this.phase === 'over') { this.toLobby(); return; }
+      if (msg.t === 'settings' && id === this.hostId && this.phase === 'lobby') {
+        const s = msg.settings || {};
+        if ([1, 2, 3, 4, 5].includes(s.lives)) this.settings.lives = s.lives;
+        if (FUSES[s.fuse]) this.settings.fuse = s.fuse;
+        if (['mixed', 'test', 'list'].includes(s.mode)) this.settings.mode = s.mode;
+        if (Array.isArray(s.units)) {
+          const ok = s.units.filter((u) => UNITS.some((x) => x.id === u));
+          if (ok.length) this.settings.units = ok;
+        }
+        for (const pl of this.players) { pl.hearts = this.settings.lives; pl.maxHearts = this.settings.lives; }
+        this.dirty = true;
+        return;
+      }
+      if (msg.t === 'addBot' && id === this.hostId && this.phase === 'lobby') { this.addBot(); return; }
+      if (msg.t === 'kick' && id === this.hostId && this.phase === 'lobby' && msg.id !== id) {
+        const k = this.get(msg.id);
+        if (k) { this.sendTo(msg.id, { t: 'kicked' }); this.removePlayer(msg.id); }
+        return;
+      }
+      if (this.phase !== 'playing' || this.turn !== id) return;
+      if (msg.t === 'answer' && this.item.kind === 'list') this.tryList(p, String(msg.text || ''));
+      if (msg.t === 'answer' && this.item.kind === 'mcq') this.tryMcq(p, String(msg.text || ''));
+    }
+
+    tryList(p, text) {
+      const it = this.item;
+      if (!text.trim()) return;
+      const idx = matchAnswer(it.src, text);
+      if (idx < 0) { this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) }); return; }
+      const label = it.src.answers[idx].label;
+      if (it.used.includes(idx)) { this.event({ k: 'used', id: p.id, text: label }); return; }
+      it.used.push(idx);
+      const cleared = it.used.length >= it.src.answers.length;
+      this.correct(p, label);
+      if (cleared) { this.event({ k: 'cleared', topic: it.text }); this.nextItem(); }
+      this.advanceTurn(p.id);
+    }
+
+    tryMcq(p, text) {
+      const it = this.item;
+      if (!text.trim()) return;
+      if (matchMcq(it.src, text)) {
+        this.correct(p, it.src.answer);
+        this.nextItem();
+        this.advanceTurn(p.id);
+      } else {
+        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
+      }
+    }
+
+    correct(p, label) {
+      p.correct++; p.toward++;
+      let heart = false;
+      if (p.toward >= HEART_EVERY) {
+        p.toward = 0;
+        if (p.hearts < p.maxHearts) { p.hearts++; heart = true; }
+      }
+      this.event({ k: 'correct', id: p.id, text: label, heart });
+      this.dirty = true;
+    }
+
+    blast() {
+      const p = this.get(this.turn);
+      if (!p) return;
+      p.hearts--;
+      if (p.hearts <= 0) { p.hearts = 0; p.alive = false; }
+      clearTimeout(p.botTimer);
+      let reveal = null;
+      if (this.item && this.item.kind === 'mcq') reveal = this.item.src.answer;
+      this.event({ k: 'blast', id: p.id, out: !p.alive, reveal, question: reveal ? this.item.text : null });
+      this.pendingNext = !!reveal;   // show the next question once the next round starts
+      this.phase = 'blast';
+      this.nextRoundAt = Date.now() + BLAST_PAUSE;
+      this.blastedId = p.id;
+      this.typing = {};
+      this.dirty = true;
+    }
+
+    checkWin() {
+      if (this.phase !== 'playing' && this.phase !== 'blast') return false;
+      const al = this.alive();
+      if (al.length <= 1) {
+        this.phase = 'over';
+        this.winner = al[0] ? al[0].id : null;
+        this.overAt = Date.now();
+        this.event({ k: 'win', id: this.winner, name: al[0] ? al[0].name : null });
+        for (const p of this.players) clearTimeout(p.botTimer);
+        this.dirty = true;
+        return true;
+      }
+      return false;
+    }
+
+    toLobby() {
+      this.phase = 'lobby';
+      this.winner = null; this.turn = null; this.item = null;
+      for (const p of this.players) { p.hearts = this.settings.lives; p.alive = true; }
+      // Players who left mid-game are gone for good.
+      this.players = this.players.filter((p) => p.connected !== false);
+      this.dirty = true;
+    }
+
+    tick() {
+      const now = Date.now();
+      if (this.quick) {
+        if (this.phase === 'lobby' && this.players.length >= 2) { this.phase = 'countdown'; this.countdownEnd = now + 10000; this.dirty = true; }
+        if (this.phase === 'countdown' && this.players.length < 2) { this.phase = 'lobby'; this.dirty = true; }
+        if (this.phase === 'countdown' && now >= this.countdownEnd) this.start();
+        if (this.phase === 'over' && now - this.overAt > 9000) this.toLobby();
+      }
+      if (this.phase === 'playing' && now - this.roundStart >= this.fuseMs) this.blast();
+      if (this.phase === 'blast' && now >= this.nextRoundAt) {
+        if (!this.checkWin()) {
+          const b = this.get(this.blastedId);
+          this.turn = b && b.alive ? b.id : this.nextAliveAfter(this.blastedId);
+          if (this.pendingNext) { this.pendingNext = false; this.nextItem(); }
+          this.startRound();
+        }
+      }
+      // Send state ~8 times a second while the cannon charges, or right away after a change.
+      if (this.dirty || (this.phase === 'playing' && now - this.lastSent > 120) || (this.phase === 'countdown' && now - this.lastSent > 500)) {
+        this.dirty = false; this.lastSent = now;
+        this.broadcast({ t: 'state', s: this.publicState() });
+      }
+    }
+
+    event(e) { this.broadcast({ t: 'ev', e }); }
+
+    publicState() {
+      let prompt = null;
+      if (this.item && (this.phase === 'playing' || this.phase === 'blast')) {
+        const it = this.item;
+        if (it.kind === 'list') prompt = { kind: 'list', unit: it.unit, topic: it.topic, text: it.text, used: it.used.map((i) => it.src.answers[i].label), total: it.src.answers.length };
+        else prompt = { kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk };
+      }
+      return {
+        phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId,
+        settings: this.settings,
+        players: this.players.map(({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected }) => ({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected })),
+        turn: this.turn, charge: this.charge(), prompt, typing: this.typing,
+        countdown: this.phase === 'countdown' ? Math.max(0, Math.ceil((this.countdownEnd - Date.now()) / 1000)) : 0,
+        winner: this.winner, heartEvery: HEART_EVERY,
+      };
+    }
+
+    // ---------- bots (practice mode) ----------
+    botThink(p) {
+      clearTimeout(p.botTimer);
+      const it = this.item;
+      const delay = rand(1600, 5200);
+      p.botTimer = setTimeout(() => {
+        if (this.phase !== 'playing' || this.turn !== p.id || this.item !== it) return;
+        const smart = Math.random() < 0.72;
+        if (it.kind === 'list') {
+          const left = it.src.answers.map((_, i) => i).filter((i) => !it.used.includes(i));
+          const guess = smart && left.length ? it.src.answers[left[Math.floor(Math.random() * left.length)]].label : ['uhh', 'router?', 'the internet', 'cables'][Math.floor(Math.random() * 4)];
+          this.typing[p.id] = guess; this.dirty = true;
+          setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryList(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
+        } else {
+          const guess = smart ? it.src.answer : ['no idea', 'router', 'port 80', 'layer 2'][Math.floor(Math.random() * 4)];
+          this.typing[p.id] = guess; this.dirty = true;
+          setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryMcq(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
+        }
+      }, delay);
+    }
+  }
+
+  window.CP_HostGame = HostGame;
+  window.CP_COLORS = ['#ff5c7a', '#4dd0ff', '#ffd23f', '#7dff8a', '#c58bff', '#ff9a3d', '#ffffff', '#ff7ad9'];
+})();

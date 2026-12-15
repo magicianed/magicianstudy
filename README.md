@@ -1,6 +1,6 @@
 # magicianstudy
 
-Four browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
+Five browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
 
 **Live site:** https://magicianed.github.io/magicianstudy/
 
@@ -10,6 +10,7 @@ Four browser study games, hosted with GitHub Pages. No build step, no dependenci
 | **Periodic Study** | Chemistry, the periodic table | [`/chemistry/`](chemistry/) |
 | **Handshake** | Cybersecurity, Unit 4: Layer 4 protocols + DNS | [`/network/`](network/) |
 | **Fahrenheit 451** | English, Part Three (pages 124–152) | [`/english/`](english/) |
+| **Cyber Party** | Cybersecurity, networking review (multiplayer) | [`/cyber-party/`](cyber-party/) |
 
 ## Algebraic
 
@@ -113,3 +114,15 @@ open index.html
 - `.nojekyll` is present so GitHub Pages serves the files exactly as they are.
 - Fonts load from Google Fonts and Periodic Study streams the song from YouTube; everything else ships in the repo.
 - Handshake's files use `?v=N` stamps; bump them when you change a file so browsers skip the cached copy.
+
+## Cyber Party
+
+A multiplayer networking quiz party game. Skeletons stand on the sea floor around a cartoon cannon on a wooden turntable. The cannon spins to whoever's turn it is while the bubble in its back swells. Type a right answer before it fires, or get blasted into a pile of bones. Last skeleton standing wins.
+
+- **Quick Play** joins an open public room (or opens one); the game starts about 10 seconds after a second player arrives.
+- **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix and units.
+- **Practice vs Bots** for solo play.
+- **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer, or press **💡 HINT** to see the four choices first.
+- Questions come from the Networking Study Guide (Units 1, 3, 4, 5, 6) and live in `cyber-party/js/questions.js`.
+- Multiplayer is peer-to-peer (WebRTC through [PeerJS](https://peerjs.com)): the host's browser runs the game. Some school networks block WebRTC; a home network or phone hotspot works.
+- Source repo: [magicianed/cyber-party](https://github.com/magicianed/cyber-party)
