@@ -221,6 +221,11 @@
   function shakeBar() { const b = $('answerBar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
   $('btnHint').onclick = () => {
     SFX.click();
+    if (state && state.prompt && state.prompt.kind === 'list') {
+      if (!state.prompt.hint) send({ t: 'hintVote' });
+      if ($('answerBar').classList.contains('on')) $('answer').focus();
+      return;
+    }
     const open = !$('hints').classList.contains('open');
     $('hints').classList.toggle('open', open); $('btnHint').classList.toggle('open', open);
     if ($('answerBar').classList.contains('on')) $('answer').focus();
@@ -232,6 +237,7 @@
     if (msg.t === 'state') { const prev = state; state = msg.s; render(prev); }
     else if (msg.t === 'ev') onEvent(msg.e);
     else if (msg.t === 'kicked') endSession('You were removed from the party.');
+    else if (msg.t === 'reveal') showMyAnswer(msg);
   }
 
   const nameOf = (id) => { const p = state && state.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
@@ -260,6 +266,8 @@
       case 'wrong': SFX.wrong(); floatAt(e.id, '✗ ' + e.text, 'bad'); if (isMe(e.id)) shakeBar(); break;
       case 'used': SFX.wrong(); floatAt(e.id, e.text + ' already used', 'bad'); if (isMe(e.id)) shakeBar(); break;
       case 'cleared': SFX.cleared(); toast('TOPIC CLEARED!'); break;
+      case 'hintVote': if (!isMe(e.id)) toast(`${e.name} wants a hint 💡`, true); break;
+      case 'hint': SFX.heart(); toast('HINT UNLOCKED!', true); break;
       case 'blast': {
         SFX.humStop();
         const name = nameOf(e.id);
@@ -275,6 +283,25 @@
         if (e.id) { Scene.pose(e.id, 'cheer', 999); setTimeout(() => Scene.confettiAt(e.id), 200); }
         break;
     }
+  }
+
+  // The pop-up you get after your own answer (or blast).
+  function showMyAnswer(m) {
+    let head, body = '';
+    const list = (xs) => xs.map((x) => `<b>${esc(x)}</b>`).join(', ');
+    if (m.ok) head = '<span class="ok">✓ RIGHT!</span>';
+    else if (m.blasted) head = '<span class="no">💥 BLASTED</span>';
+    else if (m.used) head = `<span class="no">✗ ${esc(m.used)} was already said</span>`;
+    else head = `<span class="no">✗ "${esc(m.typed)}" isn't right</span>`;
+    if (m.full) {
+      body = `Answer: <b>${esc(m.answer)}</b>`;
+      if (m.full.toLowerCase() !== String(m.answer).toLowerCase()) body += `<div class="rfull">${esc(m.full)}</div>`;
+    } else if (m.ok) {
+      body = `<b>${esc(m.answer)}</b> counts.` + (m.last ? ' That was the last one!' : (m.others.length ? ` Still open: ${list(m.others)}` : ''));
+    } else if (m.others && m.others.length) {
+      body = `You could have said: ${list(m.others)}`;
+    }
+    setTimeout(() => reveal(`<div class="rhead">${head}</div><div class="rq">${esc(m.q)}</div>${body}`, m.ok ? 3000 : 4200), m.blasted ? 500 : 0);
   }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -357,13 +384,31 @@
       $('promptText').classList.toggle('long', p.text.length > 110);
       const chips = p.kind === 'list' ? p.used.map((u) => `<span class="chip">${esc(u)}</span>`).join('') : '';
       if ($('usedChips').innerHTML !== chips) $('usedChips').innerHTML = chips;
-      const key = p.kind === 'mcq' ? p.text : '';
+      const key = p.kind + '|' + p.text + '|' + (p.hint ? p.hint.join('/') : '');
       if (key !== choiceKey) {
+        const sameMcq = p.kind === 'mcq' && choiceKey === key;
         choiceKey = key;
-        $('hints').classList.remove('open'); $('btnHint').classList.remove('open');
-        $('hints').innerHTML = p.kind === 'mcq' ? p.hints.map((h) => `<li>${esc(h)}</li>`).join('') : '';
+        if (!sameMcq) { $('hints').classList.remove('open'); $('btnHint').classList.remove('open'); }
+        if (p.kind === 'mcq') { $('hints').className = ''; $('hints').innerHTML = p.hints.map((h) => `<li>${esc(h)}</li>`).join(''); }
+        else {
+          $('hints').className = 'masked' + (p.hint ? ' open' : '');
+          $('hints').innerHTML = p.hint ? p.hint.map((h) => `<li>${esc(h)}</li>`).join('') : '';
+        }
       }
-      $('btnHint').classList.toggle('on', p.kind === 'mcq');
+      $('btnHint').classList.add('on');
+      if (p.kind === 'list') {
+        const iVoted = p.hintVoted.includes(myId);
+        const bots = s.players.some((x) => x.isBot);
+        const label = p.hint ? '💡 HINT ON' : `💡 HINT? ${p.hintVoted.length}/${p.hintNeed}`;
+        $('btnHint').innerHTML = esc(label) + (bots && !p.hint ? ' <span class="caret">+ bots</span>' : '');
+        $('btnHint').classList.toggle('voted', iVoted && !p.hint);
+        $('btnHint').disabled = !!p.hint;
+        $('btnHint').title = p.hint ? 'Hint unlocked' : (iVoted ? 'You voted for a hint (tap to take it back)' : 'Vote for a hint. It opens when every player votes; bots go with the players.');
+      } else {
+        $('btnHint').innerHTML = '💡 HINT <span class="caret">▾</span>';
+        $('btnHint').classList.remove('voted'); $('btnHint').disabled = false;
+        $('btnHint').title = 'Show the answer choices';
+      }
       $('answer').placeholder = p.kind === 'mcq' ? 'type your answer + enter' : 'name one + enter';
     }
     const wantInput = myTurn && !!p;

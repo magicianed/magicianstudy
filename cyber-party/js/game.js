@@ -10,6 +10,18 @@
 
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const rand = (a, b) => a + Math.random() * (b - a);
+  // "Echo Request" -> "E _ _ _   R _ _ _ _ _ _": first letter of each word, blanks for the rest.
+  function maskAnswer(label) {
+    return label.split(/(\s+)/).map((w) => {
+      if (/^\s+$/.test(w)) return '   ';
+      let shown = false;
+      return w.split('').map((c) => {
+        if (!/[a-z0-9]/i.test(c)) return c;
+        if (!shown) { shown = true; return c; }
+        return '_';
+      }).join(' ');
+    }).join('');
+  }
 
   class HostGame {
     constructor(opts) {
@@ -101,7 +113,7 @@
       const d = this.deck[this.deckPos];
       const it = d.it;
       if (it.type === 'list') {
-        this.item = { kind: 'list', unit: d.unit, topic: d.topic, text: it.q, src: it, used: [] };
+        this.item = { kind: 'list', unit: d.unit, topic: d.topic, text: it.q, src: it, used: [], hintVotes: [], hintOn: false };
       } else {
         const order = shuffle(it.options.map((_, i) => i));
         this.item = { kind: 'mcq', unit: d.unit, topic: d.topic, text: it.q, src: it, order, gk: it.gk };
@@ -189,6 +201,7 @@
         return;
       }
       if (msg.t === 'addBot' && id === this.hostId && this.phase === 'lobby') { this.addBot(); return; }
+      if (msg.t === 'hintVote') { this.hintVote(p); return; }
       if (msg.t === 'kick' && id === this.hostId && this.phase === 'lobby' && msg.id !== id) {
         const k = this.get(msg.id);
         if (k) { this.sendTo(msg.id, { t: 'kicked' }); this.removePlayer(msg.id); }
@@ -204,12 +217,21 @@
       if (!text.trim()) return;
       const idx = matchAnswer(it.src, text);
       // A wrong (or repeated) answer still passes the cannon to the next skeleton.
-      if (idx < 0) { this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) }); this.advanceTurn(p.id); return; }
+      if (idx < 0) {
+        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
+        this.revealTo(p, { ok: false, typed: text.slice(0, 40), others: this.openAnswers(it) });
+        this.advanceTurn(p.id); return;
+      }
       const label = it.src.answers[idx].label;
-      if (it.used.includes(idx)) { this.event({ k: 'used', id: p.id, text: label }); this.advanceTurn(p.id); return; }
+      if (it.used.includes(idx)) {
+        this.event({ k: 'used', id: p.id, text: label });
+        this.revealTo(p, { ok: false, used: label, others: this.openAnswers(it) });
+        this.advanceTurn(p.id); return;
+      }
       it.used.push(idx);
       const cleared = it.used.length >= it.src.answers.length;
       this.correct(p, label);
+      this.revealTo(p, { ok: true, answer: label, others: this.openAnswers(it), last: cleared });
       if (cleared) { this.event({ k: 'cleared', topic: it.text }); this.nextItem(); }
       this.advanceTurn(p.id);
     }
@@ -219,13 +241,48 @@
       if (!text.trim()) return;
       if (matchMcq(it.src, text)) {
         this.correct(p, it.src.answer);
+        this.revealTo(p, { ok: true, answer: it.src.answer, full: it.src.options[it.src.a] });
         this.nextItem();
         this.advanceTurn(p.id);
       } else {
         // Wrong: the question stays, and the cannon moves on to the next skeleton.
         this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
+        this.revealTo(p, { ok: false, typed: text.slice(0, 40), answer: it.src.answer, full: it.src.options[it.src.a] });
         this.advanceTurn(p.id);
       }
+    }
+
+    // Pop the right answer up on one player's screen only, so the next
+    // player still has to work it out.
+    revealTo(p, info) {
+      this.sendTo(p.id, { t: 'reveal', q: this.item.text, ...info });
+    }
+
+    // Hint votes on "name one" prompts. Only humans vote; bots go with
+    // whatever the humans decide, so the hint opens once every human still
+    // in the game has voted for it.
+    hintVoters() {
+      const humans = this.players.filter((p) => !p.isBot && p.connected !== false);
+      const alive = humans.filter((p) => p.alive);
+      return alive.length ? alive : humans;
+    }
+
+    hintVote(p) {
+      const it = this.item;
+      if (!it || it.kind !== 'list' || it.hintOn || p.isBot) return;
+      if (this.phase !== 'playing' && this.phase !== 'blast') return;
+      const i = it.hintVotes.indexOf(p.id);
+      if (i >= 0) it.hintVotes.splice(i, 1); else it.hintVotes.push(p.id);
+      const voters = this.hintVoters();
+      if (voters.length && voters.every((v) => it.hintVotes.includes(v.id))) {
+        it.hintOn = true;
+        this.event({ k: 'hint' });
+      } else if (i < 0) this.event({ k: 'hintVote', id: p.id, name: p.name });
+      this.dirty = true;
+    }
+
+    openAnswers(it) {
+      return it.src.answers.filter((_, i) => !it.used.includes(i)).map((a) => a.label).slice(0, 6);
     }
 
     correct(p, label) {
@@ -248,6 +305,7 @@
       let reveal = null;
       if (this.item && this.item.kind === 'mcq') reveal = this.item.src.answer;
       this.event({ k: 'blast', id: p.id, out: !p.alive, reveal, question: reveal ? this.item.text : null });
+      if (this.item && this.item.kind === 'list') this.revealTo(p, { ok: false, blasted: true, others: this.openAnswers(this.item) });
       this.pendingNext = !!reveal;   // show the next question once the next round starts
       this.phase = 'blast';
       this.nextRoundAt = Date.now() + BLAST_PAUSE;
@@ -310,7 +368,14 @@
       let prompt = null;
       if (this.item && (this.phase === 'playing' || this.phase === 'blast')) {
         const it = this.item;
-        if (it.kind === 'list') prompt = { kind: 'list', unit: it.unit, topic: it.topic, text: it.text, used: it.used.map((i) => it.src.answers[i].label), total: it.src.answers.length };
+        if (it.kind === 'list') {
+          const voters = this.hintVoters();
+          prompt = {
+            kind: 'list', unit: it.unit, topic: it.topic, text: it.text, used: it.used.map((i) => it.src.answers[i].label), total: it.src.answers.length,
+            hintVoted: it.hintVotes.filter((id) => voters.some((v) => v.id === id)), hintNeed: voters.length,
+            hint: it.hintOn ? this.openAnswers(it).slice(0, 5).map(maskAnswer) : null,
+          };
+        }
         else prompt = { kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk };
       }
       return {
