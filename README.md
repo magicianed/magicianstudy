@@ -122,6 +122,7 @@ A multiplayer networking quiz party game. Skeletons stand on the sea floor aroun
 - **Quick Play** joins an open public room (or opens one); the game starts about 10 seconds after a second player arrives.
 - **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix and units.
 - **Practice vs Bots** for solo play.
+- Right or wrong, your answer passes the cannon to the next skeleton. A wrong answer leaves the question up for them, and only right answers count toward a heart.
 - **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer, or press **💡 HINT** to see the four choices first.
 - Questions come from the Networking Study Guide (Units 1, 3, 4, 5, 6) and live in `cyber-party/js/questions.js`.
 - Multiplayer is peer-to-peer (WebRTC through [PeerJS](https://peerjs.com)): the host's browser runs the game. Some school networks block WebRTC; a home network or phone hotspot works.

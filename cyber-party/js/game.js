@@ -203,9 +203,10 @@
       const it = this.item;
       if (!text.trim()) return;
       const idx = matchAnswer(it.src, text);
-      if (idx < 0) { this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) }); return; }
+      // A wrong (or repeated) answer still passes the cannon to the next skeleton.
+      if (idx < 0) { this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) }); this.advanceTurn(p.id); return; }
       const label = it.src.answers[idx].label;
-      if (it.used.includes(idx)) { this.event({ k: 'used', id: p.id, text: label }); return; }
+      if (it.used.includes(idx)) { this.event({ k: 'used', id: p.id, text: label }); this.advanceTurn(p.id); return; }
       it.used.push(idx);
       const cleared = it.used.length >= it.src.answers.length;
       this.correct(p, label);
@@ -221,7 +222,9 @@
         this.nextItem();
         this.advanceTurn(p.id);
       } else {
+        // Wrong: the question stays, and the cannon moves on to the next skeleton.
         this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
+        this.advanceTurn(p.id);
       }
     }
 
