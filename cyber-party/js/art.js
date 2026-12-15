@@ -7,6 +7,12 @@
   const RING = { x: 160, y: 122, rx: 118, ry: 32 }; // where skeletons stand
 
   let canvas, ctx, img, buf, bg;
+  // The play area is always 320x180 and stays centered. On screens with a
+  // different shape the canvas grows past it by OX/OY pixels on each side,
+  // and the background keeps going: more water above, more sand below, and a
+  // repeating strip of reef art at the sides.
+  let OX = 0, OY = 0, BW = W, BH = H;
+  const X0 = () => -OX, X1 = () => W + OX, Y0 = () => -OY, Y1 = () => H + OY;
 
   // ---------- colour + raster helpers ----------
   const cache = {};
@@ -25,14 +31,14 @@
 
   let B = null; // current target buffer
   function px(x, y, c) {
-    x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    B[y * W + x] = c;
+    x = Math.round(x) + OX; y = Math.round(y) + OY;
+    if (x < 0 || y < 0 || x >= BW || y >= BH) return;
+    B[y * BW + x] = c;
   }
   function blendPx(x, y, c, a) {
-    x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    const i = y * W + x; B[i] = mixC(B[i], c, a);
+    x = Math.round(x) + OX; y = Math.round(y) + OY;
+    if (x < 0 || y < 0 || x >= BW || y >= BH) return;
+    const i = y * BW + x; B[i] = mixC(B[i], c, a);
   }
   function rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); }
   function disc(cx, cy, r, c) {
@@ -73,6 +79,7 @@
 
   // ---------- static background (drawn once) ----------
   const WATER = ['#4cc3d1', '#38acc8', '#2a93b9', '#217ca8', '#1a6795', '#145482'];
+  const UPPER = ['#4cc3d1', '#5ccbd6', '#6dd3dc', '#80dbe2', '#93e2e7', '#a6e9ec'];  // above the play area
   const SAND_BACK = '#c9b07c', SAND_FRONT = '#f1d9a0';
 
   function branchCoral(r, x, y, ang, len, th, col, dark, depth) {
@@ -147,54 +154,58 @@
 
   function drawBackground() {
     const r = rng(7);
-    // water bands with dithered edges
-    for (let y = 0; y < H; y++) {
-      const f = y / (HORIZON + 4) * (WATER.length - 1);
-      const i = Math.min(WATER.length - 1, Math.floor(f));
-      const frac = f - i;
-      for (let x = 0; x < W; x++) {
-        let c = C(WATER[i]);
-        if (i < WATER.length - 1 && frac > 0.75 && (x + y) % 2 === 0) c = C(WATER[i + 1]);
-        B[y * W + x] = c;
+    const xa = X0(), xb = X1(), ya = Y0(), yb = Y1();
+    // water bands with dithered edges (lighter and lighter above the play area)
+    for (let y = ya; y < yb; y++) {
+      let c1, c2, frac;
+      if (y >= 0) {
+        const f = y / (HORIZON + 4) * (WATER.length - 1);
+        const i = Math.min(WATER.length - 1, Math.floor(f));
+        frac = f - i; c1 = WATER[i]; c2 = WATER[Math.min(WATER.length - 1, i + 1)];
+      } else {
+        const f = -y / 18, i = Math.min(UPPER.length - 1, Math.floor(f));
+        frac = f - i; c1 = UPPER[i]; c2 = UPPER[Math.min(UPPER.length - 1, i + 1)];
       }
+      for (let x = xa; x < xb; x++) px(x, y, frac > 0.75 && (x + y) % 2 === 0 ? C(c2) : C(c1));
     }
     // far reef silhouettes
-    for (let x = 0; x < W; x++) {
+    for (let x = xa; x < xb; x++) {
       const h1 = 14 + 6 * Math.sin(x * 0.03 + 2) + 4 * Math.sin(x * 0.09);
       const h2 = 8 + 5 * Math.sin(x * 0.05 + 0.5) + 3 * Math.sin(x * 0.17 + 3);
       for (let y = HORIZON - h1; y < HORIZON + 2; y++) px(x, y, C('#1b5f85'));
       for (let y = HORIZON - h2; y < HORIZON + 2; y++) px(x, y, C('#174f72'));
     }
     // far coral silhouettes on the reef
-    for (let k = 0; k < 9; k++) {
-      const x = 15 + k * 36 + r() * 10, y = HORIZON - 4;
+    for (let x0 = 15 + Math.floor((xa - 15) / 36) * 36; x0 < xb; x0 += 36) {
+      const x = x0 + r() * 10, y = HORIZON - 4;
       branchCoral(r, x, y, -Math.PI / 2 + (r() - 0.5) * 0.4, 6 + r() * 4, 2, C('#1d6a8c'), C('#1d6a8c'), 3);
     }
     // sand
-    for (let x = 0; x < W; x++) {
+    for (let x = xa; x < xb; x++) {
       const top = horizonAt(x);
-      for (let y = top; y < H; y++) {
+      for (let y = top; y < yb; y++) {
         const t = Math.min(1, (y - top) / (H - HORIZON));
         let c = hexMix(SAND_BACK, SAND_FRONT, Math.pow(t, 0.8));
         if (y === top) c = C('#a99263');
-        B[y * W + x] = c;
+        px(x, y, c);
       }
     }
-    // speckles + ripples
-    for (let i = 0; i < 900; i++) {
-      const x = Math.floor(r() * W), y = horizonAt(x) + 2 + Math.floor(r() * (H - HORIZON));
+    // speckles + ripples, as dense off the play area as on it
+    const area = ((xb - xa) * (yb - HORIZON)) / (W * (H - HORIZON));
+    for (let i = 0; i < 900 * area; i++) {
+      const x = Math.floor(xa + r() * (xb - xa)), y = horizonAt(x) + 2 + Math.floor(r() * (yb - HORIZON));
       px(x, y, r() < 0.6 ? C('#c4a46a') : C('#fff1c9'));
     }
-    for (let i = 0; i < 70; i++) {
-      const x = r() * W, y = HORIZON + 8 + r() * (H - HORIZON - 10), len = 4 + r() * 8;
+    for (let i = 0; i < 70 * area; i++) {
+      const x = xa + r() * (xb - xa), y = HORIZON + 8 + r() * (yb - HORIZON - 10), len = 4 + r() * 8;
       for (let k = 0; k < len; k++) px(x + k, y + Math.round(Math.sin(k * 0.6) * 0.8), C('#d4b677'));
     }
     // shells, starfish, small stones
     shell(54, 168); shell(250, 160); shell(118, 172); shell(292, 120);
     starfish(212, 170, C('#ff7f5a'), C('#a23d2e'));
     starfish(26, 118, C('#ffb347'), C('#a8602a'));
-    for (let i = 0; i < 26; i++) {
-      const x = r() * W, y = HORIZON + 6 + r() * 85;
+    for (let i = 0; i < 26 * area; i++) {
+      const x = xa + r() * (xb - xa), y = HORIZON + 6 + r() * (yb - HORIZON - 6);
       if (Math.abs(x - 160) < 60 && y > 100 && y < 140) continue;
       px(x, y, C('#8d8a86')); px(x + 1, y, C('#b8b4ad'));
     }
@@ -222,16 +233,69 @@
     // a little coral behind the ring
     branchCoral(r, 112, 92, -Math.PI / 2, 7, 2, C('#ff7aa2'), C('#8e2c50'), 3);
     brainCoral(r, 214, 93, 6, 3, C('#f7b955'), C('#b17a22'), C('#ffe2a6'));
+
+    // ---- reef strip repeating off both sides of the play area ----
+    EXTRA_KELP.length = 0;
+    let n = 0;
+    for (let tx = -TILE; tx + TILE > xa; tx -= TILE) edgeTile(tx, n++, true);
+    n = 0;
+    for (let tx = W; tx < xb; tx += TILE) edgeTile(tx, n++, false);
+    // ---- more sea floor below the play area on tall screens ----
+    if (yb > H + 8) {
+      let k = 0;
+      for (let y = H + 14; y < yb - 4; y += 34) {
+        for (let x = xa + ((k * 37) % 70); x < xb; x += 70 + ((k * 13) % 30)) {
+          const kind = (k++) % 5, jx = x + (k % 3) * 7;
+          if (kind === 0) shell(jx, y);
+          else if (kind === 1) starfish(jx, y, C(k % 2 ? '#ff7f5a' : '#ffb347'), C(k % 2 ? '#a23d2e' : '#a8602a'));
+          else if (kind === 2) rock(r, jx, y, 7 + (k % 3) * 2, 4 + (k % 2));
+          else if (kind === 3) brainCoral(r, jx, y, 7, 4, C(PALS[k % 3].brain[0]), C(PALS[k % 3].brain[1]), C(PALS[k % 3].brain[2]));
+          else { px(jx, y, C('#8d8a86')); px(jx + 1, y, C('#b8b4ad')); px(jx + 4, y + 2, C('#8d8a86')); }
+        }
+      }
+    }
+  }
+
+  // One 150px slice of reef art. Slices repeat outward from the play area,
+  // every other one mirrored, with the colours rotating so it doesn't look stamped.
+  const TILE = 150;
+  const EXTRA_KELP = [];
+  const PALS = [
+    { branch: ['#ff6f91', '#8e2c50'], brain: ['#f29e52', '#c26a2c', '#ffd09b'], tube: ['#a06cd5', '#4b2a73', '#cfa6f5'], fan: ['#e45d9c', '#7c2457'], small: ['#9bd46b', '#5c8f34', '#d4f5a6'] },
+    { branch: ['#ff8a4c', '#8e3c16'], brain: ['#e66fa8', '#a23c70', '#ffb6d6'], tube: ['#3fc2b0', '#1b6b62', '#9cf0e3'], fan: ['#ffcc4d', '#9a6b10'], small: ['#7ab8f5', '#3c6fa8', '#c7e3ff'] },
+    { branch: ['#c58bff', '#5a2a8e'], brain: ['#9bd46b', '#5c8f34', '#d4f5a6'], tube: ['#ff8ac2', '#8e2c5a'], fan: ['#4dd0ff', '#1d5c8a'], small: ['#f7b955', '#b17a22', '#ffe2a6'] },
+  ];
+  function edgeTile(tx, idx, leftSide) {
+    const r = rng(101 + idx * 17 + (leftSide ? 500 : 0));
+    const flip = idx % 2 === (leftSide ? 0 : 1);
+    const X = (v) => (flip ? tx + TILE - v : tx + v);
+    const pal = PALS[(idx + (leftSide ? 1 : 2)) % 3];
+    const tube = pal.tube.length === 3 ? pal.tube : [pal.tube[0], pal.tube[1], '#ffd0e6'];
+    rock(r, X(55), 99, 9, 5);
+    brainCoral(r, X(128), 99, 8, 5, C(pal.small[0]), C(pal.small[1]), C(pal.small[2]));
+    fanCoral(r, X(92), 104, 13 + (idx % 3), C(pal.fan[0]), C(pal.fan[1]));
+    shell(X(40), 121); starfish(X(84), 126, C('#ff9a6b'), C('#a23d2e'));
+    rock(r, X(28), 152, 15, 9);
+    branchCoral(r, X(22), 144, -Math.PI / 2 - 0.15, 13, 3, C(pal.branch[0]), C(pal.branch[1]), 4);
+    branchCoral(r, X(120), 150, -Math.PI / 2 + 0.2, 10, 2, C(pal.branch[0]), C(pal.branch[1]), 4);
+    brainCoral(r, X(72), 170, 12, 7, C(pal.brain[0]), C(pal.brain[1]), C(pal.brain[2]));
+    tubeCoral(r, X(108), 178, C(tube[0]), C(tube[1]), C(tube[2]));
+    EXTRA_KELP.push(
+      { x: X(58), y: 136, h: 30 + (idx % 3) * 4, c: '#3f9c4f', d: '#1f5a2c' },
+      { x: X(140), y: 132, h: 22, c: '#53b45e', d: '#1f5a2c' },
+      { x: X(14), y: 96, h: 17, c: '#2f7f55', d: '#174a33' },
+    );
   }
 
   // ---------- dynamic layers ----------
   function lightRays(t) {
-    for (let k = 0; k < 5; k++) {
-      const base = ((k * 79 + t * 6) % (W + 120)) - 60;
+    const span = X1() - X0() + 120, ya = Y0(), rays = Math.max(5, Math.round(span / 70));
+    for (let k = 0; k < rays; k++) {
+      const base = X0() + ((k * 79 * (span / (W + 120)) + t * 6) % span) - 60;
       const width = 10 + (k % 3) * 6;
-      for (let y = 0; y < HORIZON + 10; y++) {
-        const x0 = base + y * 0.45;
-        const a = 0.09 * (1 - y / (HORIZON + 10));
+      for (let y = ya; y < HORIZON + 10; y++) {
+        const x0 = base + (y - ya) * 0.45;
+        const a = 0.09 * (1 - (y - ya) / (HORIZON + 10 - ya));
         for (let i = 0; i < width; i++) blendPx(x0 + i, y, C('#e9fbff'), a);
       }
     }
@@ -246,7 +310,7 @@
     { x: 238, y: 96, h: 20, c: '#2f7f55', d: '#174a33' },
   ];
   function kelp(t) {
-    for (const k of KELP) {
+    for (const k of KELP.concat(EXTRA_KELP)) {
       let x = k.x, y = k.y;
       for (let i = 0; i < k.h; i++) {
         const sway = Math.sin(t * 1.6 + i * 0.22 + k.x) * (i / k.h) * 3.5;
@@ -263,12 +327,17 @@
   const bubbles = [];
   function spawnBubble(x, y, r, vy) { bubbles.push({ x, y, r: r || (Math.random() < 0.7 ? 1 : 2), vy: vy || (10 + Math.random() * 12), ph: Math.random() * 6, life: 0 }); }
   function updBubbles(dt, t) {
+    const wide = (X1() - X0()) / W;
     if (Math.random() < dt * 2.2) spawnBubble(Math.random() < 0.5 ? 20 + Math.random() * 40 : 260 + Math.random() * 50, 150 + Math.random() * 20);
+    if (OX > 0 && Math.random() < dt * 2.2 * (wide - 1)) {
+      const side = Math.random() < 0.5 ? X0() + Math.random() * OX : W + Math.random() * OX;
+      spawnBubble(side, 150 + Math.random() * 20);
+    }
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
       b.y -= b.vy * dt; b.life += dt;
       b.x += Math.sin(t * 3 + b.ph) * dt * 4;
-      if (b.y < -4) bubbles.splice(i, 1);
+      if (b.y < Y0() - 4) bubbles.splice(i, 1);
     }
   }
   function drawBubbles() {
@@ -287,7 +356,7 @@
   function drawFish(dt) {
     for (const f of fishes) {
       f.x += f.v * dt;
-      if (f.x > W + 10) f.x = -10; if (f.x < -10) f.x = W + 10;
+      if (f.x > X1() + 10) f.x = X0() - 10; if (f.x < X0() - 10) f.x = X1() + 10;
       const d = f.v > 0 ? 1 : -1, c = C('#d9f2f5'), y = f.y + Math.sin(f.x * 0.2) * 1;
       px(f.x + 3 * d, y, c); px(f.x + 2 * d, y - 1, c); px(f.x + 2 * d, y + 1, c); // head
       px(f.x + 3 * d, y, C('#2a4a5a'));
@@ -685,15 +754,35 @@
     requestAnimationFrame(loop);
   }
 
+  // Size the canvas to the whole window. The 320x180 play area is scaled to
+  // fit (like before) and centered; the canvas just keeps going past it.
+  function fit() {
+    const vw = innerWidth, vh = innerHeight;
+    const scale = Math.min(vw / W, vh / H);
+    OX = Math.max(0, Math.ceil((vw / scale - W) / 2) + 1);
+    OY = Math.max(0, Math.ceil((vh / scale - H) / 2) + 1);
+    BW = W + OX * 2; BH = H + OY * 2;
+    canvas.width = BW; canvas.height = BH;
+    Object.assign(canvas.style, {
+      width: BW * scale + 'px', height: BH * scale + 'px',
+      left: (vw - BW * scale) / 2 + 'px', top: (vh - BH * scale) / 2 + 'px',
+    });
+    const stage = document.getElementById('stage');
+    if (stage) { Object.assign(stage.style, { width: W * scale + 'px', height: H * scale + 'px' }); stage.style.setProperty('--u', scale + 'px'); }
+    img = ctx.createImageData(BW, BH);
+    buf = new Uint32Array(img.data.buffer);
+    bg = new Uint32Array(BW * BH);
+    B = bg; drawBackground(); B = buf;
+  }
+
   const Scene = {
     W, H,
     init(cv) {
-      canvas = cv; canvas.width = W; canvas.height = H;
+      canvas = cv;
       ctx = canvas.getContext('2d');
-      img = ctx.createImageData(W, H);
-      buf = new Uint32Array(img.data.buffer);
-      bg = new Uint32Array(W * H);
-      B = bg; drawBackground(); B = buf;
+      fit();
+      let t = null;
+      addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 120); });
       requestAnimationFrame(loop);
     },
     setMode(m) { S.mode = m; if (m === 'menu') { S.players = []; S.turn = null; } },
