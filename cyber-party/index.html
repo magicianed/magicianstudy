@@ -6,7 +6,7 @@
 <title>Cyber Party · Multiplayer Networking Quiz</title>
 <meta name="description" content="Answer networking questions and pass the cannon before it blasts your skeleton. Play with friends by code or jump into quick play.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23145482'/><circle cx='8' cy='7' r='5' fill='%23f6f1e1'/><rect x='5' y='6' width='2' height='2' fill='%231a1626'/><rect x='9' y='6' width='2' height='2' fill='%231a1626'/><rect x='6' y='11' width='4' height='3' fill='%23f6f1e1'/></svg>">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -32,7 +32,7 @@
         <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
         <button id="btnJoin" class="btn green">JOIN</button>
       </div>
-      <button id="btnHow" class="link">how to play</button>
+      <div class="links"><button id="btnHow" class="link">how to play</button> · <button id="btnStudy" class="link">written response prep</button></div>
     </div>
   </section>
 
@@ -54,6 +54,7 @@
           <div id="roomCode">----</div>
         </div>
         <div id="lobbyStatus"></div>
+        <button id="btnStudyLobby" class="btn small yellow" title="Study for the written response question">📝 WRITTEN</button>
         <button id="btnCopy" class="btn small cyan">COPY INVITE LINK</button>
         <button id="btnLeave" class="btn small">LEAVE</button>
       </div>
@@ -74,7 +75,7 @@
   <!-- IN GAME -->
   <section id="hud" class="screen">
     <div class="panel prompt">
-      <div class="prompt-top"><span id="topicChip"></span><span id="gkBadge">★ TEST QUESTION</span><span id="foundCount"></span><button id="btnHint" title="Show the answer choices">💡 HINT <span class="caret">▾</span></button></div>
+      <div class="prompt-top"><span id="topicChip"></span><span id="gkBadge">★ REAL TEST</span><span id="foundCount"></span><button id="btnHint" title="Show the answer choices">💡 HINT <span class="caret">▾</span></button></div>
       <div id="promptText"></div>
       <div id="usedChips"></div>
       <ol id="hints"></ol>
@@ -105,14 +106,44 @@
       <h2>HOW TO PLAY</h2>
       <ul>
         <li>The cannon on the turntable spins to face whoever's turn it is, and its bubble keeps swelling.</li>
-        <li>Type your answer to the networking question and press Enter before it fires. Wrong? Keep trying: the cannon stays on you and keeps swelling until you get it right. A right answer spins it to the next skeleton.</li>
+        <li>Type your answer to the networking question and press Enter before it fires. Wrong? Keep trying as many times as you like: the cannon stays on you and keeps swelling until you get it right or it fires. A right answer spins it to the next skeleton.</li>
         <li><b>Name-one</b> prompts have lots of right answers. The topic stays until every answer is found, and no repeats. Everyone lost? Everyone taps <b>💡 HINT?</b> to vote; once every player has voted (bots go along with you), the missing answers show as first letters and blanks.</li>
-        <li><b>Test questions</b> (★) come from the Cyber 2 test. Type the answer in your own words, or tap <b>💡 HINT</b> to see the choices and type its letter (A, B, C or D). You get two guesses: a second wrong one fires the cannon at you.</li>
+        <li><b>★ Real test</b> questions are the 30 questions from the actual Cyber 2 test, with its answer choices. Pick <b>REAL TEST</b> in the lobby to drill only those. Type the answer in your own words, or tap <b>💡 HINT</b> to see the choices and type its letter (A, B, C or D). You get two guesses: a second wrong one fires the cannon at you.</li>
         <li><b>Everybody answers MCQ</b> (on by default, in the lobby): every skeleton has to answer each test question before it changes. Until you've answered, you only see dots and ✓ or ✗ over the others; once you're done, you see what everyone types and answers.</li>
-        <li>Get blasted and you lose a heart. Every 6 right answers wins a heart back.</li>
+        <li>Get blasted and you lose a heart, and the cannon moves on to the next skeleton. Every 6 right answers wins a heart back.</li>
+        <li>The real test ends with a written response on static vs. dynamic routing. Open <b>written response prep</b> (home screen) or <b>📝 WRITTEN</b> (lobby) for what to write; the "Written Response" topic drills the facts.</li>
         <li>Last skeleton standing wins.</li>
       </ul>
       <button id="btnHowClose" class="btn yellow">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- WRITTEN RESPONSE STUDY SHEET -->
+  <div id="study" class="modal">
+    <div class="panel how-card study-card">
+      <h2>WRITTEN RESPONSE PREP</h2>
+      <p class="sq"><b>Question 31 (10 pts):</b> Compare and contrast static routing and dynamic routing. (1) Explain one key difference, (2) describe one situation where static routing is the better choice and why, and (3) describe one situation where dynamic routing is the better choice and why. You're scored on all three parts.</p>
+      <h3>1 · A key difference</h3>
+      <ul>
+        <li><b>Static:</b> an admin types every route in by hand. Routes stay the same until the admin changes them.</li>
+        <li><b>Dynamic:</b> routers share route information with a routing protocol (<b>OSPF</b>, <b>EIGRP</b>, <b>BGP</b>) and learn and update routes automatically.</li>
+        <li>Other differences you can use: dynamic adapts when a link fails and static doesn't; dynamic uses router CPU, memory and bandwidth and static uses none; static is simpler, more predictable and more secure; dynamic scales to big networks.</li>
+        <li>What they share: both fill the routing table, and a router can run both. Static wins first (AD 1, then EIGRP 90, then OSPF 110).</li>
+      </ul>
+      <h3>2 · When static is better, and why</h3>
+      <ul>
+        <li><b>Situation:</b> a small branch office (a stub network) with one link to headquarters, or a home or small office with one default route to the ISP.</li>
+        <li><b>Why:</b> there's only one path out, so there's nothing to choose and the route never needs to change. Static routes add no CPU or bandwidth load and are more secure and predictable.</li>
+      </ul>
+      <h3>3 · When dynamic is better, and why</h3>
+      <ul>
+        <li><b>Situation:</b> a large campus with about 200 routers that are constantly being added, or any network with redundant links.</li>
+        <li><b>Why:</b> routers learn new networks on their own and reroute around a failed link automatically. Nobody has to type in and update hundreds of routes by hand.</li>
+      </ul>
+      <h3>Sample full-credit answer</h3>
+      <p class="sample">Static routing means an administrator enters each route manually, and the routes don't change unless the admin changes them. Dynamic routing uses a routing protocol such as OSPF or EIGRP, so routers share information and learn and update routes automatically. Static routing is the better choice for a small branch office that has only one link to headquarters. There is only one path, so the route never needs to change, and static routing uses no extra router CPU or bandwidth and is more secure. Dynamic routing is the better choice for a large campus with hundreds of routers that are constantly being added. The routers learn new networks on their own and reroute around failed links, so admins don't have to type and update every route by hand.</p>
+      <p class="tip">Tip: answer in three labeled parts (1, 2, 3), and give a <b>reason</b> ("because…") for parts 2 and 3. Every fact here also comes up in the game's "Written Response" topic.</p>
+      <button id="btnStudyClose" class="btn yellow">GOT IT</button>
     </div>
   </div>
 
@@ -122,11 +153,11 @@
 </div>
 
 <script src="vendor/peerjs.min.js"></script>
-<script src="js/questions.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/art.js"></script>
-<script src="js/net.js"></script>
-<script src="js/game.js"></script>
-<script src="js/main.js"></script>
+<script src="js/questions.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/art.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

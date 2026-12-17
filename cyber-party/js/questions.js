@@ -1,6 +1,7 @@
 // Cyber Party question bank.
 // Built from the Networking Study Guide (units 1, 3, 4, 5, 6) and the
-// "Cyber 2" Gimkit test-style questions (marked gk: true).
+// 30 questions from the actual Cyber 2 test (marked gk: true, shown as
+// "★ REAL TEST"), plus a topic that drills the test's written response.
 //
 // Two kinds of prompt:
 //   list -> "name one" prompts with many right answers. The topic stays on the
@@ -33,9 +34,9 @@
               layer(4, 'Transport'), layer(5, 'Session'), layer(6, 'Presentation'), layer(7, 'Application'),
             ]),
             mcq('A cable is damaged so that no electrical pulses, light, or radio signals reach the next device. At which OSI layer does this problem exist?',
-              ['Layer 1, Physical', 'Layer 2, Data Link', 'Layer 3, Network', 'Layer 4, Transport'], true, ['Physical', /physical|^layer1$|^l1$|^1$|^(the)?(first|bottom|lowest)(layer)?$/]),
+              ['Layer 1 - Physical', 'Layer 4 - Transport', 'Layer 2 - Data Link', 'Layer 3 - Network'], true, ['Physical', /physical|^layer1$|^l1$|^1$|^(the)?(first|bottom|lowest)(layer)?$/]),
             mcq('Which OSI layer is responsible for addressing, routing, and finding the path data takes from one network to another?',
-              ['Layer 3, Network', 'Layer 2, Data Link', 'Layer 4, Transport', 'Layer 7, Application'], true, ['Network', /^network(layer)?$|^layer3$|^l3$|^3$/]),
+              ['Layer 3 - Network', 'Layer 4 - Transport', 'Layer 2 - Data Link', 'Layer 5 - Session'], true, ['Network', /^network(layer)?$|^layer3$|^l3$|^3$|^(the)?third(layer)?$/]),
             mcq('Which OSI layer converts compressed, encrypted, or encoded data into readable plain text?',
               ['Presentation', 'Session', 'Application', 'Transport'], false, ['Presentation', /presentation|^layer6$|^l6$|^6$/]),
             mcq('"Please Do Not Throw Sausage Pizza Away" lists the OSI layers in which order?',
@@ -56,7 +57,8 @@
               A('SD-WAN', 'software defined wan', 'software-defined wan'),
             ]),
             mcq('A school lab connects all 20 PCs to a single central switch, and the switch fails during class. What is the result?',
-              ['Every PC loses connectivity, because the switch is a single point of failure', 'Only the PC closest to the switch goes down', 'The PCs automatically form a mesh and keep working', 'Traffic reroutes around the ring'], true, ['They all lose connectivity', /(all|every|whole|entire|network|lab|they|pcs|computers).*(lose|lost|down|offline|disconnect|fail|stop|nointernet|noconnect|cant|cannot|break|crash|dead)|singlepoint|everyone|noone|nobody|noneof|nothingworks/]),
+              ['All 20 PCs lose connectivity because the central switch is a single point of failure', 'Only the PCs closest to the switch lose connectivity while the rest reroute through neighbors', 'The network keeps running because a second ring carries traffic around the failed switch', 'The PCs keep communicating because every PC is also cabled directly to every other PC'], true,
+              ['All 20 PCs lose connectivity (single point of failure)', /^(?!.*(only|closest|neighbou?r|reroute|ring|keep|cabled|directly)).*((all|every|whole|entire|network|lab|they|pcs|computers|20).*(lose|lost|down|offline|disconnect|fail|stop|nointernet|noconnect|cant|cannot|break|crash|dead)|singlepoint|everyone|noone|nobody|noneof|nothingworks)/]),
             mcq('In which topology is every device connected to every other device?',
               ['Mesh', 'Star', 'Bus', 'Ring'], false, ['Mesh', /^mesh/]),
             mcq('In which model does each machine act as both client and server and control its own usernames, passwords, and rights?',
@@ -74,7 +76,7 @@
               A('NFV', 'network function virtualization'), A('Hypervisor'),
             ]),
             mcq('What is the demarcation point (demarc) on a network?',
-              ['Where the ISP\'s service ends and the customer\'s network begins', 'The center of a star topology', 'The router that owns the Virtual IP', 'The last hop before a website\'s server'], true, ['Where the ISP hands off to the customer', /isp|provider|customer|handoff|handsoff|servicestops|serviceends/]),
+              ['Where the ISP hands service to the customer', 'The software on a physical machine that allows virtual machines to run', 'A virtual network card that connects a virtual machine to the hypervisor', 'A virtual switch that lets virtual machines use the system’s network'], true, ['Where the ISP hands service to the customer', /isp|provider|customer|handoff|handsoff|handsservice|servicestops|serviceends|carrier|telco|phonecompany/]),
             mcq('Which device sits between the customer and the phone company and can send diagnostic information back to the phone company?',
               ['Smartjack', 'Hypervisor', 'vSwitch', 'Transceiver'], false, ['Smartjack', /smartjack/]),
           ]
@@ -92,7 +94,7 @@
             ]),
             list('Name a wire color pair in a twisted pair cable', [A('Orange'), A('Green'), A('Blue'), A('Brown')]),
             mcq('A network installer needs a twisted pair cable that is always shielded, runs 100 meters, and supports 10 Gbps. Which category should be used?',
-              ['Cat 7', 'Cat 5e', 'Cat 6', 'Cat 8'], true, ['Cat 7', /^(cat|category)?7$/]),
+              ['Cat 7', 'Cat 5e', 'Cat 6A', 'Cat 8'], true, ['Cat 7', /^(cat|category)?7$/]),
             mcq('Which kind of cable connects two of the SAME device, like switch to switch?',
               ['Crossover', 'Straight-through', 'Coaxial', 'Twinaxial'], false, ['Crossover', /cross/]),
             mcq('Cat 8 is the fastest copper category in the guide. What is its catch?',
@@ -106,7 +108,7 @@
               A('WDM', 'wavelength division multiplexing'), A('CWDM', 'coarse wdm'), A('DWDM', 'dense wdm'),
             ]),
             mcq('A company must link two buildings about 10 km apart using fiber at 10 Gbps. Which standard fits this need?',
-              ['10GBASE-LR', '10GBASE-SR', 'Cat 6A', '1000BASE-T'], true, ['10GBASE-LR', /^(10gbase)?lr$|^10gbaselr|longreach/]),
+              ['10GBASE-LR', '1000BASE-LX', '10GBASE-SR', '100BASE-FX'], true, ['10GBASE-LR', /^(10gbase)?lr$|^10gbaselr|longreach/]),
             mcq('About how much farther does single-mode fiber reach compared to multimode?',
               ['About 50 times farther', 'About 2 times farther', 'The same distance', 'Multimode goes farther'], false, ['50 times', /^50/]),
             mcq('Which technology sends multiple signals down ONE strand of fiber using different light wavelengths?',
@@ -123,7 +125,7 @@
               A('QSFP'), A('QSFP+', 'qsfpplus', 'qsfp plus'),
             ]),
             mcq('Which connector has 8 pins and is commonly used with twisted pair Ethernet cables?',
-              ['RJ45', 'RJ11', 'F-type', 'LC'], true, ['RJ45', /rj45/]),
+              ['RJ45', 'F-type', 'RJ11', 'LC'], true, ['RJ45', /rj45/]),
             mcq('An APC fiber connector\'s tip is cut at what angle?',
               ['8 degrees', '0 degrees', '45 degrees', '90 degrees'], false, ['8 degrees', /^8/]),
             mcq('Which fiber connector screws into its port?',
@@ -145,9 +147,10 @@
             ]),
             list('Name a default subnet mask', [A('255.0.0.0'), A('255.255.0.0'), A('255.255.255.0')]),
             mcq('How is an IPv4 address written?',
-              ['32 bits as four octets in dotted decimal, each 0–255', '128 bits as eight groups of hexadecimal', '48 bits as 12 hexadecimal digits', '16 bits as two octets'], true, ['Dotted decimal, four octets', /dotted|^32bit|fouroctets|4octets|fournumbers|4numbers/]),
-            mcq('Give a private IPv4 address, one that is not routed on the Internet backbone. (Any private address counts.)',
-              ['172.20.14.5', '8.8.8.8', '172.32.1.1', '193.168.1.1'], true, ['172.20.14.5', /^10\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\./]),
+              ['As 32 bits shown in four decimal octets separated by dots', 'As 128 bits shown in eight hexadecimal groups separated by colons', 'As 48 bits shown in twelve hexadecimal digits separated by dashes', 'As 32 bits shown in four hexadecimal octets separated by commas'], true,
+              ['32 bits, four decimal octets separated by dots (dotted decimal)', /dotted|^(?!.*hex).*(decimal|dots|periods|points)/]),
+            mcq('Which is a private IPv4 address that is not routed on the Internet backbone? (Type any private address, or pick one from the hint.)',
+              ['172.31.200.5', '192.169.1.10', '172.32.10.5', '11.0.0.1'], true, ['172.31.200.5', /^10\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\./]),
             mcq('Which address is the IPv4 loopback used to test a device\'s own network interface?',
               ['127.0.0.1', '169.254.0.1', '255.255.255.255', '0.0.0.0'], false, ['127.0.0.1', /^127\.|localhost|^loopback$/]),
             mcq('A MAC address is made of how many hexadecimal digits?',
@@ -159,11 +162,13 @@
         {
           title: 'Basic Routing', items: [
             mcq('What is the purpose of a default gateway?',
-              ['It is the router hosts use to reach other networks or the Internet', 'It hands out IP addresses to hosts', 'It translates names into IP addresses', 'It stores MAC address mappings for a switch'], true, ['Lets hosts reach other networks', /othernetwork|anothernetwork|differentnetwork|internet|leave|outside|reachother|remote|router/]),
+              ['It is the router address hosts use to reach other networks or the Internet', 'It keeps a table of the MAC address of every device on the local switch', 'It translates website names into IP addresses for every host on the LAN', 'It assigns IP addresses to hosts automatically when they join the network'], true,
+              ['The router address hosts use to reach other networks', /othernetwork|anothernetwork|differentnetwork|internet|leave|outside|reachother|remote|router/]),
             mcq('A PC has the correct IP address and subnet mask and can ping devices on its own network, but it cannot reach any device on other networks. What is the most likely cause?',
-              ['A missing or incorrect default gateway', 'A duplicate MAC address', 'A bad Ethernet cable', 'The DNS server is down'], true, ['Wrong default gateway', /gateway/]),
+              ['An incorrect default gateway', 'A duplicate IP address on the local network', 'An overly long DHCP lease time', 'Address pool exhaustion on the DHCP server'], true, ['Wrong default gateway', /gateway/]),
             mcq('Computer A (192.168.1.10) sends a packet to Computer B (172.16.5.20) on a different network. In the first step, what destination addresses does Computer A put on the packet?',
-              ['Computer B\'s IP address and the router\'s MAC address', 'The router\'s IP address and Computer B\'s MAC address', 'Computer B\'s IP address and Computer B\'s MAC address', 'The broadcast IP and the broadcast MAC'], true, ['B’s IP + the router’s MAC', /b.{0,6}ip.*router.{0,4}mac|router.{0,4}mac.*b.{0,6}ip|ip(of|for)?(computer)?b.*mac(of|for)?(the)?router|mac(of|for)?(the)?router.*ip(of|for)?(computer)?b/]),
+              ['The IP address of Computer B and the MAC address of the router', 'The IP address of the router and the MAC address of Computer B', 'The IP address and the MAC address of Computer B', 'The IP address of the router and the MAC address of the DHCP server'], true,
+              ['B’s IP + the router’s MAC', /b.{0,6}ip.*router.{0,4}mac|router.{0,4}mac.*b.{0,6}ip|ip(address)?(of|for)?(computer)?b.*mac(address)?(of|for)?(the)?router|mac(address)?(of|for)?(the)?router.*ip(address)?(of|for)?(computer)?b/]),
             mcq('When a router forwards a packet to the next hop, what changes?',
               ['The MAC addresses are replaced; the destination IP stays the same', 'The destination IP changes; the MACs stay the same', 'Both the IP and MAC addresses stay the same', 'The packet gets a new source IP every hop'], false, ['The MAC addresses', /^(the)?macs?(address|addresses)?(change|changes|getreplaced|arereplaced|replaced|getchanged)?$|^(change|replace)(the|s)?mac|newmac|(destination|dest)?ip(address)?(stays|remains|doesnt|doesnot|isunchanged|unchanged|isthesame|isnotchanged)/]),
           ]
@@ -180,9 +185,9 @@
               A('Save address space', /address|wast|space/),
             ]),
             mcq('What is the dotted decimal subnet mask for a /27 network?',
-              ['255.255.255.224', '255.255.255.192', '255.255.255.240', '255.255.255.128'], true, ['255.255.255.224', /224$/]),
+              ['255.255.255.224', '255.255.255.248', '255.255.255.192', '255.255.255.240'], true, ['255.255.255.224', /224$/]),
             mcq('An admin must subnet 192.168.1.0 for IT (50 hosts), HR (20 hosts), and Finance (10 hosts) with as little wasted address space as possible. Which set of prefixes works best?',
-              ['IT /26, HR /27, Finance /28', 'IT /25, HR /25, Finance /25', 'IT /24, HR /26, Finance /27', 'IT /27, HR /28, Finance /29'], true, ['/26, /27, /28', /26.*27.*28/]),
+              ['IT /26, HR /27, Finance /28', 'IT /26, HR /26, Finance /26', 'IT /27, HR /28, Finance /29', 'IT /25, HR /26, Finance /27'], true, ['/26, /27, /28', /26.*27.*28/]),
             mcq('Subnetting with /25 gives you what?',
               ['2 networks of 128 addresses', '4 networks of 64 addresses', '1 network of 256 addresses', '8 networks of 32 addresses'], false, ['2 networks of 128', /^(2|two).*128/]),
             mcq('What does VLSM let you do?',
@@ -200,9 +205,10 @@
               A('Global unicast', 'global unicast address', '2001'), A('Link-local', 'link local', 'fe80'), A('Loopback (::1)', '::1'),
             ]),
             mcq('What is the correct order of the four DHCP steps for assigning an IPv4 address?',
-              ['Discover, Offer, Request, Acknowledgement', 'Request, Offer, Discover, Acknowledgement', 'Offer, Discover, Acknowledgement, Request', 'Discover, Request, Offer, Acknowledgement'], true, ['Discover, Offer, Request, Acknowledgement', /^dora$|discover.*offer.*request.*ack/]),
+              ['Discover, Offer, Request, Acknowledgement', 'Offer, Discover, Acknowledgement, Request', 'Request, Discover, Acknowledgement, Offer', 'Discover, Request, Offer, Acknowledgement'], true, ['Discover, Offer, Request, Acknowledgement', /^dora$|discover.*offer.*request.*ack/]),
             mcq('A laptop at a LAN party cannot reach a DHCP server and shows the address 169.254.37.12. Which statement describes this situation?',
-              ['It self-assigned an APIPA address and can only talk on the local LAN, not the Internet', 'It got a public address and can reach the Internet', 'It is using the loopback address', 'It received a static address from the router'], true, ['APIPA', /apipa|automaticprivate|selfassign/]),
+              ['APIPA assigned the address, so the laptop can talk to local hosts but not reach the Internet', 'A DHCP server leased the address, so the laptop can reach the Internet through its default gateway', 'SLAAC built the address from a router prefix, so the laptop can reach the Internet and local hosts', 'This is a loopback address that is used only to test the laptop’s own network interface'], true,
+              ['APIPA: local hosts only, no Internet', /apipa|automaticprivate|selfassign|localonly|onlylocal|cantreachtheinternet|cannotreachtheinternet|nointernet|notreachtheinternet/]),
             mcq('An IPv6 link-local address always starts with what?',
               ['FE80:', '2001:', '::1', '169.254'], false, ['FE80', /^fe80/]),
             mcq('Which IP type has NO broadcast?',
@@ -218,8 +224,8 @@
             list('Name an ICMP message type', [
               A('Echo Request'), A('Echo Reply'), A('Destination Unreachable', 'unreachable'), A('Time Exceeded', 'ttl exceeded'), A('Redirect'),
             ]),
-            mcq('A remote worker\'s VPN must encrypt packet contents so intercepted traffic cannot be read. Which IPSec component does this?',
-              ['ESP (Encapsulating Security Payload)', 'AH (Authentication Header)', 'IKE (Internet Key Exchange)', 'GRE (Generic Routing Encapsulation)'], true, ['ESP', /^esp$|encapsulatingsecurity/]),
+            mcq('A remote worker’s VPN must encrypt packet contents so intercepted traffic cannot be read. Which IPSec component does this?',
+              ['ESP (Encapsulating Security Payload)', 'AH (Authentication Header)', 'IKE (Internet Key Exchange)', 'ICMP (Internet Control Message Protocol)'], true, ['ESP', /^esp$|encapsulatingsecurity/]),
             mcq('IKE negotiates IPSec keys using which port?',
               ['500', '443', '22', '1433'], false, ['500', /^500/]),
             mcq('Which protocol wraps one type of traffic inside another to build a virtual tunnel?',
@@ -236,15 +242,59 @@
               A('BGP (20)', 'bgp'), A('EIGRP (90)', 'eigrp'), A('OSPF (110)', 'ospf'),
             ]),
             mcq('Which statement best defines static routing?',
-              ['An admin sets each route by hand, and routes don\'t change unless the admin changes them', 'Routers share information and automatically find the best path', 'Routes are learned from DHCP', 'The route with the highest AD is always used'], true, ['Admin sets routes by hand', /manual|hand|admin|configured|setbyhand/]),
+              ['The admin enters every route manually', 'A protocol such as OSPF maps the whole network for each router', 'Routers share information to keep their routing tables up to date', 'Routers recalculate paths on their own when a link fails'], true, ['Admin enters routes by hand', /manual|hand|admin|configured|typedin|entered/]),
             mcq('A small branch office has one link to headquarters and rarely changes, while the main campus has 200 routers that are constantly being added. Which routing choices fit best?',
-              ['Static routing for the branch, dynamic routing for the campus', 'Dynamic routing for the branch, static routing for the campus', 'Static routing for both', 'No routing; use a default gateway only'], true, ['Static for the branch, dynamic for the campus', /static.*dynamic/]),
+              ['Static routing at the branch (stub network); dynamic routing such as OSPF on the campus', 'Dynamic routing at the branch; static routing on the campus', 'Static routing for both, so admins keep absolute control everywhere', 'Dynamic routing for both, so no one ever has to enter a route by hand'], true, ['Static at the branch, dynamic on the campus', /static.*dynamic/]),
             mcq('A technician must check whether a router has a path to 10.1.1.0/24 and whether a default route exists. Which command shows this?',
-              ['show ip route', 'show vlan', 'show mac-address-table', 'show power inline'], true, ['show ip route', /^(show|sh)?iproute$/]),
+              ['show ip route', 'show power inline', 'show running-config', 'show ip dhcp binding'], true, ['show ip route', /^(show|sh)?iproute$/]),
             mcq('A router learns routes to 10.10.20.0/24 from a static route (AD 1), EIGRP (AD 90), and OSPF (AD 110). Which route does it use, and what happens if the static route is removed?',
-              ['It uses the static route; if removed, it switches to EIGRP', 'It uses OSPF; if removed, it switches to EIGRP', 'It uses EIGRP; if removed, it switches to static', 'It load-balances across all three'], true, ['Static, then EIGRP', /static.*eigrp/]),
+              ['The static route (AD 1); it falls back to EIGRP (AD 90)', 'The EIGRP route (AD 90) because dynamic routes always beat static routes; OSPF is the backup', 'The OSPF route (AD 110) because the highest AD is the most trusted; EIGRP is the backup', 'All three routes equally, splitting traffic until the lowest metric wins'], true, ['Static, then EIGRP', /static.*eigrp/]),
             mcq('Which route wins: 10.0.0.0/16 or 10.0.5.0/24, for a packet going to 10.0.5.9?',
               ['10.0.5.0/24, because the longer prefix is more specific', '10.0.0.0/16, because it covers more addresses', 'Whichever was learned first', 'Neither; the packet is dropped'], false, ['10.0.5.0/24', /\/24|^10\.0\.5|longe|specific/]),
+          ]
+        },
+        {
+          // Study for the written response (Question 31 on the real test). Nobody
+          // writes an essay in the game, but every fact it needs is drilled here.
+          title: 'Written Response: Static vs. Dynamic', items: [
+            list('Written response, part 1: name a key difference between static and dynamic routing', [
+              A('Manual vs. automatic (who builds the routes)', /manual|hand|automatic|auto|learn|admin|typed|enter|configur/),
+              A('Dynamic adapts to failures and changes; static does not', /adapt|reroute|failover|fail|linkdown|chang|converg|recalculat|update/),
+              A('Overhead: dynamic uses CPU, memory and bandwidth', /overhead|cpu|memory|ram|bandwidth|resource|processing/),
+              A('Scalability: small vs. large networks', /scal|large|small|size|grow|big/),
+              A('Security and control', /secur|control|predict|safe/),
+            ]),
+            list('Written response, part 2: name a situation where STATIC routing is the better choice', [
+              A('Small or stub network with one way out', /stub|small|branch|onelink|singlelink|onepath|singlepath|oneway|onlyone|home|tiny|fewrouters/),
+              A('A default route to the ISP / Internet', /default|isp|internet|lastresort/),
+              A('A network that rarely changes', /rare|never|doesnt?change|stable|notchang|nochang|seldom/),
+              A('When you need tight security or control', /secur|control|predict/),
+              A('A backup link (floating static route)', /backup|floating/),
+              A('Old or low-power routers (no extra CPU load)', /cpu|old|weak|lowpower|cheap|resource|overhead/),
+            ]),
+            list('Written response, part 3: name a situation where DYNAMIC routing is the better choice', [
+              A('Large network with many routers', /large|many|big|campus|enterprise|200|lots|huge|multiplerouters/),
+              A('A network that changes or grows often', /chang|grow|added|adding|expand|newrouter|newnetwork/),
+              A('Redundant links that need automatic failover', /redundan|fail|multiplepaths|backuppath|reroute|linkdown|outage|alternat/),
+              A('Between ISPs / the Internet backbone (BGP)', /isp|bgp|internet|backbone/),
+            ]),
+            mcq('Written response, part 1: which sentence correctly states a key difference between static and dynamic routing?',
+              ['Static routes are typed in by an admin; dynamic routes are learned automatically from other routers using a protocol like OSPF', 'Static routing is only for IPv6, and dynamic routing is only for IPv4', 'Static routes adjust on their own when a link fails; dynamic routes never change', 'Dynamic routing works without any routers'], false,
+              ['Static = typed in by an admin; dynamic = learned automatically', /static.*(manual|hand|admin|typed|enter)|dynamic.*(automatic|learn|protocol|share)|^(manual|hand)(vs|versus|and|or)?auto/]),
+            mcq('Written response, part 2: why is static routing the better choice for a small branch (stub) office with one link to headquarters?',
+              ['There is only one path out, so the route never needs to change, and static routes add no CPU or bandwidth load and are more secure', 'Static routing finds new paths automatically when the link fails', 'Static routing is required for any network with a firewall', 'Static routes are learned from DHCP'], false,
+              ['One path that never changes; no overhead; more secure', /onepath|onelink|onlyone|neverchange|doesntchange|rarelychange|overhead|cpu|secur|simple|stub/]),
+            mcq('Written response, part 3: why is dynamic routing the better choice for a 200-router campus where routers are added all the time?',
+              ['Routers share routes and update automatically, so new networks are learned and traffic reroutes around failures without an admin typing hundreds of routes', 'Dynamic routing uses no CPU or bandwidth at all', 'Dynamic routing makes every route permanent', 'Dynamic routing only works on networks with one link'], false,
+              ['Learns new routes and reroutes around failures automatically', /automatic|auto|learn|share|reroute|failover|adapt|scal|toomany|hundreds/]),
+            mcq('What is a downside of static routing?',
+              ['It does not adapt: if a link fails, an admin has to fix the routes by hand', 'It uses lots of CPU and bandwidth sending updates', 'It cannot be used for a default route', 'It only works with OSPF'], false,
+              ['It doesn’t adapt; an admin fixes routes by hand', /notadapt|doesntadapt|dontadapt|cantadapt|noadapt|manual|hand|fail|reroute|scal|timeconsuming|lotsofwork|morework/]),
+            mcq('What is a downside of dynamic routing?',
+              ['It uses router CPU, memory, and bandwidth to share route updates', 'Every route must be typed in by hand', 'It can never reroute around a failed link', 'It only works on a single router'], false,
+              ['Overhead: CPU, memory and bandwidth', /cpu|memory|ram|bandwidth|overhead|resource|processing|complex|secur/]),
+            mcq('Name a dynamic routing protocol you could use as an example in your written answer.',
+              ['OSPF', 'DHCP', 'ARP', 'DNS'], false, ['OSPF (EIGRP or BGP work too)', /^(ospf|eigrp|bgp|rip|isis)/]),
           ]
         },
       ]
@@ -260,9 +310,10 @@
             ]),
             list('Name a Transport layer protocol', [A('TCP', 'transmission control protocol'), A('UDP', 'user datagram protocol')]),
             mcq('Which Transport layer protocol is connectionless and favors speed over guaranteed delivery?',
-              ['UDP', 'TCP', 'ICMP', 'ARP'], true, ['UDP', /^udp$|userdatagram/]),
+              ['UDP', 'ICMP', 'FTP', 'TCP'], true, ['UDP', /^udp$|userdatagram/]),
             mcq('A company is setting up a payroll file transfer where every byte must arrive in order, and a live video call where speed matters more than perfection. Which protocol choice is best?',
-              ['TCP for the payroll transfer, UDP for the video call', 'UDP for the payroll transfer, TCP for the video call', 'UDP for both', 'TCP for both'], true, ['TCP for payroll, UDP for video', /^tcp.*udp/]),
+              ['TCP for payroll because it retransmits lost data; UDP for video because it is faster', 'TCP for both services, because connection-oriented delivery is the best choice for all traffic', 'UDP for both services, because skipping the handshake is the best choice for all traffic', 'UDP for payroll because it is faster and lighter; TCP for video because it guarantees order'], true,
+              ['TCP for payroll, UDP for video', /^(?!.*both).*tcp.*udp|^(?!.*both).*udp.*video.*tcp.*payroll/]),
             mcq('How does TCP start a connection?',
               ['A three-way handshake', 'A broadcast discover', 'An echo request', 'It doesn\'t; it just sends'], false, ['Three-way handshake', /handshake|^3way|^threeway|synack/]),
           ]
@@ -277,9 +328,10 @@
               A('20'), A('21'), A('22'), A('23'), A('25'), A('69'), A('80'), A('110'), A('443'), A('500'), A('587'), A('1433'), A('3389'),
             ]),
             mcq('Which port number does HTTPS use by default?',
-              ['443', '80', '22', '8080'], true, ['443', /^443$/]),
+              ['443', '3389', '22', '80'], true, ['443', /^443$/]),
             mcq('A firewall admin wants administrators to manage a Linux server remotely through an encrypted command line and wants to block the unencrypted option. Which rule set does this?',
-              ['Allow port 22 (SSH), block port 23 (Telnet)', 'Allow port 23 (Telnet), block port 22 (SSH)', 'Allow port 3389 (RDP), block port 22 (SSH)', 'Allow port 80 (HTTP), block port 443 (HTTPS)'], true, ['Allow 22 (SSH), block 23 (Telnet)', /(22|ssh).*(23|telnet)|(block|deny|drop).*(23|telnet).*(allow|permit|open).*(22|ssh)|^ssh$|^22$/]),
+              ['Allow port 22 (SSH) and block port 23 (Telnet)', 'Allow port 3389 (RDP) and block port 22 (SSH)', 'Allow port 23 (Telnet) and block port 22 (SSH)', 'Allow port 80 (HTTP) and block port 443 (HTTPS)'], true,
+              ['Allow 22 (SSH), block 23 (Telnet)', /(22|ssh).*(23|telnet)|(block|deny|drop).*(23|telnet).*(allow|permit|open).*(22|ssh)|^ssh$|^22$/]),
             mcq('Remote Desktop Protocol (RDP) uses which port?',
               ['3389', '1433', '110', '25'], false, ['3389', /^3389$/]),
             mcq('Which protocol uses UDP for fast file transfers to network devices, on port 69?',
@@ -294,9 +346,10 @@
             ]),
             list('Name a way to secure DNS', [A('DNSSEC'), A('DoH', 'dns over https'), A('DoT', 'dns over tls')]),
             mcq('A user types www.bank.com and lands on a look-alike site because a DNS server cached a fake IP address. Which attack is this, and which feature helps prevent it?',
-              ['DNS spoofing (cache poisoning), prevented by DNSSEC', 'A DDoS attack, prevented by a firewall', 'Adversary-in-the-middle, prevented by DHCP', 'Phishing, prevented by a CNAME record'], true, ['DNS spoofing (cache poisoning), stopped by DNSSEC', /(spoof|poison).*dnssec|dnssec.*(spoof|poison)/]),
+              ['DNS spoofing (cache poisoning); DNSSEC digital signatures', 'Address pool exhaustion; shorter DHCP lease times', 'DNS spoofing (cache poisoning); DoH encryption of DNS queries', 'Adversary-in-the-middle; DoT encryption of DNS queries'], true,
+              ['DNS spoofing (cache poisoning), stopped by DNSSEC', /(spoof|poison).*dnssec|dnssec.*(spoof|poison)|^dnssec|signature/]),
             mcq('Which DNS record type maps a hostname to an IPv6 address?',
-              ['AAAA', 'A', 'MX', 'PTR'], true, ['AAAA', /^(quad)?aaaa$|^4a$|^quada$/]),
+              ['AAAA record', 'CNAME record', 'A record', 'MX record'], true, ['AAAA', /^(quad)?aaaa$|^4a$|^quada$/]),
             mcq('Which DNS record does a reverse lookup (IP address to name)?',
               ['PTR', 'CNAME', 'NS', 'TXT'], false, ['PTR', /^ptr$|pointer/]),
             mcq('Which kind of DNS server gives answers from a saved (cached) copy?',
@@ -313,7 +366,8 @@
               A('Redundancy'), A('Virtual IP', 'vip'), A('FHRP', 'first hop redundancy protocol'), A('Active router', 'active'), A('Standby router', 'standby'),
             ]),
             mcq('Router A is the Active router and Router B is the Standby router, and every PC uses the Virtual IP as its default gateway. Router A crashes. What happens next?',
-              ['Router B takes over the Virtual IP, and the PCs keep using the same gateway address', 'Every PC must be reconfigured with Router B\'s address', 'The network goes down until Router A is fixed', 'The PCs switch to APIPA addresses'], true, ['Router B takes over the Virtual IP', /(routerb|^b|standby).*(take|become|own|active|virtual|vip)|takesover/]),
+              ['FHRP moves the VIP to Router B, which becomes Active, and the PCs keep the same gateway address', 'The PCs lose all outside access until an admin points each one at Router B’s own IP address', 'Router B stays Standby until Router A is repaired, so the PCs have no gateway in the meantime', 'Every PC must request a new default gateway from the DHCP server before it can leave the LAN'], true,
+              ['Router B takes over the VIP and becomes Active', /^(?!.*(stays|until|repaired|points|request|dhcp|loseall)).*((routerb|^b|standby|fhrp).*(take|become|own|active|virtual|vip|move)|takesover|vipmoves|movesthevip)/]),
             mcq('Devices in two different VLANs need what to talk to each other?',
               ['A router (or subinterfaces)', 'A longer cable', 'A second switch', 'Nothing; VLANs share traffic'], false, ['A router', /router|routing|subinterface|layer3switch|l3switch|^3switch$/]),
             mcq('What lets ONE physical router port serve many VLANs (like Gig0/1.10, .20, .30)?',
@@ -364,9 +418,9 @@
               A('Captive portal', 'guest wifi', 'guest wi-fi'),
             ]),
             mcq('Three neighboring access points all use the 2.4 GHz band. Which channel assignment avoids overlapping interference?',
-              ['Channels 1, 6, and 11', 'Channels 1, 2, and 3', 'Channels 3, 7, and 12', 'All three on channel 6'], true, ['1, 6, and 11', /^(ch|channel|channels)?1(and)?6(and)?11$/]),
+              ['Channels 1, 6, and 11', 'Channels 6, 7, and 8', 'Channels 4, 5, and 6', 'Channels 1, 2, and 3'], true, ['1, 6, and 11', /^(ch|channel|channels)?1(and)?6(and)?11$/]),
             mcq('A school wants each staff member to sign in with an individual username and password, using the strongest security currently available. Which configuration fits?',
-              ['WPA3-Enterprise (802.1X)', 'WPA3-Personal (PSK)', 'WPA2-Personal (PSK)', 'WEP with a shared key'], true, ['WPA3-Enterprise', /wpa3.*(ent|802\.?1x)|^802\.1x$/]),
+              ['WPA3 with Enterprise (802.1X) authentication', 'WPA3 with one pre-shared key shared by all staff', 'WPA2 with one pre-shared key', 'WEP with a captive portal guest network'], true, ['WPA3-Enterprise (802.1X)', /wpa3.*(ent|802\.?1x)|^802\.1x$|^enterprise$/]),
             mcq('Which antenna focuses its signal in one direction, like a flashlight, to link buildings?',
               ['Directional', 'Omnidirectional', 'Mesh', 'Dipole bubble'], false, ['Directional', /^directional/]),
             mcq('Which band goes farther and through walls but is the most crowded?',
@@ -483,7 +537,8 @@
     // If a wrong choice has exactly the same words in a different order
     // (TCP then UDP vs UDP then TCP), word scoring can't tell them apart.
     const usable = !wrongSets.some((w) => same(w, sets[item.a]));
-    const distinct = new Set([...right].filter((w) => !wrongAll.has(w)));
+    // "no"/"not" never count as evidence for an answer on their own.
+    const distinct = new Set([...right].filter((w) => !wrongAll.has(w) && !NEGATE.has(w)));
     const wrongOnly = new Set([...wrongAll].filter((w) => !right.has(w)));
     return (item.__info = { usable, right, distinct, wrongOnly });
   }
@@ -509,7 +564,7 @@
     if (words.some((w) => NEGATE.has(w) && !info.right.has(w))) return false;
     if (words.some((w) => info.wrongOnly.has(w))) return false;
     if (!words.some((w) => info.distinct.has(w))) return false;
-    const inRight = words.filter((w) => info.right.has(w) || GENERIC.has(w)).length;
+    const inRight = words.filter((w) => (info.right.has(w) && !NEGATE.has(w)) || GENERIC.has(w)).length;
     return inRight / words.length >= 0.5;
   }
 

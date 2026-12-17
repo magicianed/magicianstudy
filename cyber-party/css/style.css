@@ -193,7 +193,7 @@ input:focus { border-color: #ffd23f; }
 /* ---------- modal, toast, reveal ---------- */
 .modal { position: absolute; inset: 0; background: rgba(5, 10, 28, 0.6); display: none; align-items: center; justify-content: center; z-index: 20; }
 .modal.on { display: flex; }
-.how-card { width: calc(var(--u) * 170); }
+.how-card { width: calc(var(--u) * 170); max-height: calc(var(--u) * 168); overflow-y: auto; }
 .how-card h2 { margin: 0 0 calc(var(--u) * 2); color: #ffd23f; letter-spacing: 0.1em; font-size: 1.3em; }
 .how-card ul { font-family: 'DotGothic16', monospace; margin: 0 0 calc(var(--u) * 3); padding-left: 1.1em; line-height: 1.25; font-size: 0.9em; }
 .how-card li { margin-bottom: calc(var(--u) * 1.3); }
@@ -236,3 +236,14 @@ input:focus { border-color: #ffd23f; }
 @keyframes markOk { 0% { transform: scale(0.5) rotate(-30deg); } 60% { transform: scale(1.4) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes markNo { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-30%); } 40% { transform: translateX(30%); } 60% { transform: translateX(-20%); } 80% { transform: translateX(20%); } }
 .bubble.flash .said { font-size: 0.85em; vertical-align: middle; }
+
+/* home links + written response study sheet */
+.home-card .links { text-align: center; color: #8fd8ff; font-size: 0.8em; margin-top: calc(var(--u) * 2.5); }
+.home-card .links .link { display: inline; margin: 0; font-size: 1em; }
+.study-card { width: calc(var(--u) * 230); max-height: calc(var(--u) * 168); overflow-y: auto; }
+.study-card h3 { margin: calc(var(--u) * 2) 0 calc(var(--u) * 1); color: #8fd8ff; font-size: 0.9em; letter-spacing: 0.08em; font-weight: 400; }
+.study-card ul { margin-bottom: calc(var(--u) * 1); }
+.study-card p { font-family: 'DotGothic16', monospace; font-size: 0.82em; line-height: 1.3; margin: 0 0 calc(var(--u) * 1.5); }
+.study-card .sq { background: #0a1534; border: calc(var(--u) * 0.5) dashed #3b6db3; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * 1.5) calc(var(--u) * 2); }
+.study-card .sample { background: #12305e; border-left: calc(var(--u) * 1) solid #7dff8a; padding: calc(var(--u) * 1.5) calc(var(--u) * 2); color: #e8f4ff; }
+.study-card .tip { color: #ffd23f; }

@@ -193,6 +193,8 @@
   $('btnPractice').onclick = () => begin(async () => { startHosting({ peer: null, practice: true }); return null; });
   $('btnHow').onclick = () => { SFX.click(); $('howto').classList.add('on'); };
   $('btnHowClose').onclick = () => { SFX.click(); $('howto').classList.remove('on'); };
+  $('btnStudy').onclick = $('btnStudyLobby').onclick = () => { SFX.click(); $('study').classList.add('on'); $('study').querySelector('.study-card').scrollTop = 0; };
+  $('btnStudyClose').onclick = () => { SFX.click(); $('study').classList.remove('on'); };
   $('btnLeave').onclick = () => endSession('');
   $('btnOverLeave').onclick = () => endSession('');
   $('btnStart').onclick = () => { SFX.click(); send({ t: 'start' }); };
@@ -376,7 +378,7 @@
     const set = (patch) => send({ t: 'settings', settings: Object.assign({}, st, patch) });
     seg($('setLives'), [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], st.lives, (v) => set({ lives: v }), locked);
     seg($('setFuse'), [['short', 'SHORT'], ['normal', 'NORMAL'], ['long', 'LONG']], st.fuse, (v) => set({ fuse: v }), locked);
-    seg($('setMode'), [['mixed', 'MIXED'], ['test', 'TEST ONLY'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v }), locked);
+    seg($('setMode'), [['mixed', 'MIXED'], ['real', 'REAL TEST'], ['test', 'ALL MCQ'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v }), locked);
     seg($('setEveryone'), [[true, 'ON'], [false, 'OFF']], st.everyoneMcq !== false, (v) => set({ everyoneMcq: v }), locked);
     seg($('setUnits'), UNITS.map((u) => [u.id, u.short]), st.units, (v) => {
       const has = st.units.includes(v);

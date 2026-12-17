@@ -104,7 +104,10 @@
       shuffle(topics);
       this.deck = [];
       for (const { unit, t } of topics) {
-        let items = t.items.filter((it) => this.settings.mode === 'mixed' || (this.settings.mode === 'test' ? it.type === 'mcq' : it.type === 'list'));
+        // mixed: everything; test: every multiple choice; real: only the 30
+        // questions from the actual test; list: only name-one prompts.
+        const m = this.settings.mode;
+        let items = t.items.filter((it) => m === 'mixed' || (m === 'test' ? it.type === 'mcq' : m === 'real' ? it.gk : it.type === 'list'));
         if (!items.length) continue;
         // Within a topic: "name one" lists and test questions, shuffled.
         for (const it of shuffle(items.slice())) this.deck.push({ unit, topic: t.title, it });
@@ -241,7 +244,7 @@
         const s = msg.settings || {};
         if ([1, 2, 3, 4, 5].includes(s.lives)) this.settings.lives = s.lives;
         if (FUSES[s.fuse]) this.settings.fuse = s.fuse;
-        if (['mixed', 'test', 'list'].includes(s.mode)) this.settings.mode = s.mode;
+        if (['mixed', 'test', 'real', 'list'].includes(s.mode)) this.settings.mode = s.mode;
         if (typeof s.everyoneMcq === 'boolean') this.settings.everyoneMcq = s.everyoneMcq;
         if (Array.isArray(s.units)) {
           const ok = s.units.filter((u) => UNITS.some((x) => x.id === u));
@@ -422,10 +425,10 @@
       if (this.phase === 'playing' && now - this.roundStart >= this.fuseMs) this.blast();
       if (this.phase === 'blast' && now >= this.nextRoundAt) {
         if (!this.checkWin()) {
-          const b = this.get(this.blastedId);
           if (this.pendingNext) { this.pendingNext = false; this.nextItem(); }
+          // After a blast the cannon moves on to the next skeleton.
           if (this.hidden()) this.turn = this.nextPendingAfter(this.blastedId) || this.nextAliveAfter(this.blastedId);
-          else this.turn = b && b.alive ? b.id : this.nextAliveAfter(this.blastedId);
+          else this.turn = this.nextAliveAfter(this.blastedId);
           this.startRound();
         }
       }
