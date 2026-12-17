@@ -182,6 +182,21 @@
     // stays until every living skeleton has had a go at it.
     hidden() { return !!(this.item && this.item.kind === 'mcq' && this.settings.everyoneMcq); }
     allDone() { return this.alive().every((p) => this.item.done.includes(p.id)); }
+    // Can this player see what others type? Yes once they're finished with the
+    // hidden question (right, blasted or out), since it no longer matters to them.
+    canSee(viewerId) {
+      if (!this.hidden()) return true;
+      const v = this.get(viewerId);
+      return !v || !v.alive || this.item.done.includes(viewerId);
+    }
+    // An event whose answer text only players who are finished get to see.
+    eventSplit(e, text) {
+      for (const p of this.players) if (!p.isBot) this.sendTo(p.id, { t: 'ev', e: this.canSee(p.id) ? { ...e, text } : e });
+    }
+    // What someone answered, as shown to finished players ("b" -> "B) UDP").
+    shownAnswer(it, text, letter) {
+      return (letter >= 0 ? `${'ABCDEFGH'[letter]}) ${it.src.options[it.order[letter]]}` : text).slice(0, 40);
+    }
 
     // Next living skeleton after `id` who still has to answer this question.
     nextPendingAfter(id) {
@@ -214,9 +229,8 @@
       if (!p || !msg) return;
       if (msg.t === 'typing') {
         if (this.phase === 'playing' && this.turn === id) {
-          const text = String(msg.text || '').slice(0, 40);
-          // On hidden test questions everyone else only sees dots.
-          this.typing[id] = this.hidden() ? '•'.repeat(Math.min(text.trim().length, 10)) : text;
+          // Kept as typed; publicState hides it from players who still have to answer.
+          this.typing[id] = String(msg.text || '').slice(0, 40);
           this.dirty = true;
         }
         return;
@@ -279,13 +293,13 @@
       const letter = this.letterPick(it, text);
       const right = letter >= 0 ? it.order[letter] === it.src.a : matchMcq(it.src, text);
       const hidden = this.hidden();
-      const shown = hidden ? null : text.slice(0, 40);
+      const shown = this.shownAnswer(it, text, letter);
       this.typing[p.id] = '';
       if (right) {
-        this.correct(p, hidden ? null : it.src.answer);
+        if (hidden) it.done.push(p.id);
+        this.correct(p, it.src.answer, hidden ? shown : null);
         this.revealTo(p, { ok: true, answer: it.src.answer, full: it.src.options[it.src.a] });
         if (hidden) {
-          it.done.push(p.id);
           if (this.allDone()) { this.event({ k: 'allAnswered' }); this.nextItem(); this.advanceTurn(p.id); }
           else this.passTurn(p.id);
         } else { this.nextItem(); this.advanceTurn(p.id); }
@@ -294,7 +308,8 @@
       // Wrong: everyone gets two guesses per test question (so nobody can just
       // run through the choices). The second wrong one fires the cannon.
       const n = it.strikes[p.id] = (it.strikes[p.id] || 0) + 1;
-      this.event({ k: 'wrong', id: p.id, text: shown, hidden, strike: n });
+      if (hidden) this.eventSplit({ k: 'wrong', id: p.id, text: null, hidden, strike: n }, shown);
+      else this.event({ k: 'wrong', id: p.id, text: shown, strike: n });
       if (n >= MCQ_STRIKES) { this.blast('strikes'); return; }
       this.dirty = true;
     }
@@ -332,14 +347,17 @@
       return it.src.answers.filter((_, i) => !it.used.includes(i)).map((a) => a.label).slice(0, 6);
     }
 
-    correct(p, label) {
+    // hiddenText: on a hidden test question, what they answered; only players
+    // who are finished with the question see it.
+    correct(p, label, hiddenText) {
       p.correct++; p.toward++;
       let heart = false;
       if (p.toward >= HEART_EVERY) {
         p.toward = 0;
         if (p.hearts < p.maxHearts) { p.hearts++; heart = true; }
       }
-      this.event({ k: 'correct', id: p.id, text: label, heart });
+      if (hiddenText != null) this.eventSplit({ k: 'correct', id: p.id, text: null, hidden: true, heart }, hiddenText);
+      else this.event({ k: 'correct', id: p.id, text: label, heart });
       this.dirty = true;
     }
 
@@ -414,13 +432,16 @@
       // Send state ~8 times a second while the cannon charges, or right away after a change.
       if (this.dirty || (this.phase === 'playing' && now - this.lastSent > 120) || (this.phase === 'countdown' && now - this.lastSent > 500)) {
         this.dirty = false; this.lastSent = now;
-        this.broadcast({ t: 'state', s: this.publicState() });
+        if (this.hidden() && this.phase === 'playing') {
+          // Hidden test question: each player gets their own view of the typing.
+          for (const p of this.players) if (!p.isBot) this.sendTo(p.id, { t: 'state', s: this.publicState(p.id) });
+        } else this.broadcast({ t: 'state', s: this.publicState() });
       }
     }
 
     event(e) { this.broadcast({ t: 'ev', e }); }
 
-    publicState() {
+    publicState(viewerId) {
       let prompt = null;
       if (this.item && (this.phase === 'playing' || this.phase === 'blast')) {
         const it = this.item;
@@ -437,7 +458,7 @@
           const al = this.alive();
           prompt = {
             kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk,
-            strikes: it.strikes, maxStrikes: MCQ_STRIKES, hidden,
+            strikes: it.strikes, maxStrikes: MCQ_STRIKES, everyone: hidden, hidden: hidden && !this.canSee(viewerId),
             done: hidden ? it.done.filter((id) => al.some((p) => p.id === id)) : null, need: hidden ? al.length : null,
           };
         }
@@ -446,10 +467,17 @@
         phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId,
         settings: this.settings,
         players: this.players.map(({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected }) => ({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected })),
-        turn: this.turn, charge: this.charge(), prompt, typing: this.typing,
+        turn: this.turn, charge: this.charge(), prompt, typing: this.maskedTyping(viewerId),
         countdown: this.phase === 'countdown' ? Math.max(0, Math.ceil((this.countdownEnd - Date.now()) / 1000)) : 0,
         winner: this.winner, heartEvery: HEART_EVERY,
       };
+    }
+
+    maskedTyping(viewerId) {
+      if (this.canSee(viewerId)) return this.typing;
+      const out = {};
+      for (const id in this.typing) out[id] = id === viewerId ? this.typing[id] : '•'.repeat(Math.min(this.typing[id].trim().length, 10));
+      return out;
     }
 
     // ---------- bots (practice mode) ----------
@@ -467,7 +495,7 @@
           setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryList(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
         } else {
           const guess = smart ? it.src.answer : ['no idea', 'router', 'port 80', 'layer 2'][Math.floor(Math.random() * 4)];
-          this.typing[p.id] = this.hidden() ? '•'.repeat(Math.min(guess.length, 10)) : guess; this.dirty = true;
+          this.typing[p.id] = guess; this.dirty = true;
           setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryMcq(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
         }
       }, delay);

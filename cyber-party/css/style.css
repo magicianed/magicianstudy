@@ -235,3 +235,4 @@ input:focus { border-color: #ffd23f; }
 @keyframes bubPop { 0% { transform: translateX(-50%) scale(0.3); } 70% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
 @keyframes markOk { 0% { transform: scale(0.5) rotate(-30deg); } 60% { transform: scale(1.4) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes markNo { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-30%); } 40% { transform: translateX(30%); } 60% { transform: translateX(-20%); } 80% { transform: translateX(20%); } }
+.bubble.flash .said { font-size: 0.85em; vertical-align: middle; }

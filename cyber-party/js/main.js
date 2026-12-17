@@ -259,14 +259,16 @@
       case 'start': toast('GO!'); SFX.yourTurn(); break;
       case 'correct':
         SFX.correct(); Scene.pose(e.id, 'cheer', 0.7); Scene.confettiAt(e.id);
-        if (e.text == null) flashBubble(e.id, 'ok');   // hidden test question: just a check mark
+        // Hidden test question: a check in their bubble (plus what they said,
+        // once you're finished with the question yourself).
+        if (e.hidden) flashBubble(e.id, 'ok', e.text);
         else setTimeout(() => floatAt(e.id, '✓ ' + e.text, 'good'), 20);
         if (isMe(e.id)) $('answer').value = '';
         if (e.heart) { setTimeout(() => { SFX.heart(); floatAt(e.id, '+1 ♥', 'good'); }, 300); }
         break;
       case 'wrong':
         SFX.wrong();
-        if (e.hidden) flashBubble(e.id, 'no'); else floatAt(e.id, '✗ ' + e.text, 'bad');
+        if (e.hidden) flashBubble(e.id, 'no', e.text); else floatAt(e.id, '✗ ' + e.text, 'bad');
         if (isMe(e.id)) { shakeBar(); $('answer').value = ''; }
         if (e.strike === 1) toast(isMe(e.id) ? 'STRIKE ONE! ONE GUESS LEFT' : `${nameOf(e.id)}: strike one`, true);
         break;
@@ -316,10 +318,10 @@
   // A check or an X that pops up in someone's speech bubble instead of what
   // they typed (hidden test questions).
   const flashes = {};
-  function flashBubble(id, kind) {
-    flashes[id] = { kind, until: Date.now() + 1500, n: (flashes[id] ? flashes[id].n : 0) + 1 };
+  function flashBubble(id, kind, text) {
+    flashes[id] = { kind, text, until: Date.now() + (text ? 2200 : 1500), n: (flashes[id] ? flashes[id].n : 0) + 1 };
     if (state) renderTags(state, sess && sess.myId);
-    setTimeout(() => { if (state && sess) renderTags(state, sess.myId); }, 1550);
+    setTimeout(() => { if (state && sess) renderTags(state, sess.myId); }, flashes[id].until - Date.now() + 50);
   }
 
   // ---------- drawing the state ----------
@@ -401,9 +403,9 @@
         // Strikes belong to whoever has the cannon right now.
         const k = (p.strikes && p.strikes[s.turn]) || 0;
         const marks = Array.from({ length: p.maxStrikes }, (_, i) => (i < k ? '✗' : '○')).join(' ');
-        const done = p.hidden ? `${p.done.length}/${p.need} ANSWERED · ` : '';
+        const done = p.everyone ? `${p.done.length}/${p.need} ANSWERED · ` : '';
         $('foundCount').innerHTML = `${done}STRIKES <span class="${k ? 'strk' : ''}">${marks}</span>`;
-        $('foundCount').title = `Everyone gets ${p.maxStrikes} guesses per test question; the last wrong one fires the cannon` + (p.hidden ? '. The question stays until every skeleton has answered.' : '');
+        $('foundCount').title = `Everyone gets ${p.maxStrikes} guesses per test question; the last wrong one fires the cannon` + (p.everyone ? '. The question stays until every skeleton has answered.' : '');
       }
       $('promptText').textContent = p.text;
       $('promptText').classList.toggle('long', p.text.length > 110);
@@ -444,7 +446,7 @@
 
     let wait = '';
     if (s.phase === 'playing') {
-      const answered = p && p.hidden && p.done.includes(myId) ? 'You answered ✓ · ' : '';
+      const answered = p && p.everyone && p.done.includes(myId) ? "You're done · watching · " : '';
       if (!myTurn) wait = (mine && !mine.alive ? "You're out · watching · " : answered) + `<b>${esc(nameOf(s.turn))}</b> is answering…`;
     }
     if ($('waitBar').innerHTML !== wait) $('waitBar').innerHTML = wait;
@@ -488,7 +490,7 @@
         const key = f.kind + f.n;
         if (b.dataset.flash !== key) {
           b.dataset.flash = key; b.className = 'bubble flash ' + f.kind;
-          b.innerHTML = `<span class="mark">${f.kind === 'ok' ? '✓' : '✗'}</span>`;
+          b.innerHTML = `<span class="mark">${f.kind === 'ok' ? '✓' : '✗'}</span>` + (f.text ? ` <span class="said">${esc(f.text)}</span>` : '');
         }
         continue;
       }
