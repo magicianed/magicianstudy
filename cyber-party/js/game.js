@@ -3,8 +3,8 @@
 (function () {
   const { UNITS, matchAnswer, matchMcq } = window.CP_QUESTIONS;
   const MAX_PLAYERS = 8;
-  const HEART_EVERY = 6;
-  const MCQ_STRIKES = 2;          // wrong answers a test question allows; the last one fires the cannon          // correct answers needed to earn a heart back
+  const HEART_EVERY = 6;          // correct answers needed to earn a heart back
+  const MCQ_STRIKES = 2;          // guesses each player gets on a test question; the last wrong one fires the cannon
   const FUSES = { short: [9, 18], normal: [14, 28], long: [22, 40] };
   const BLAST_PAUSE = 2600;       // ms between the blast and the next round
   const BOT_NAMES = ['Bonesy', 'Rattles', 'Sir Femur', 'Clavicle', 'Tibia Tina', 'Marrow', 'Skully', 'Patella'];
@@ -34,7 +34,9 @@
       this.hostId = null;
       this.players = [];
       this.phase = 'lobby';
-      this.settings = { lives: 2, fuse: 'normal', units: UNITS.map((u) => u.id), mode: 'mixed' };
+      // everyoneMcq: on test questions every skeleton has to answer before the
+      // question changes, and what people type stays hidden.
+      this.settings = { lives: 2, fuse: 'normal', units: UNITS.map((u) => u.id), mode: 'mixed', everyoneMcq: true };
       this.typing = {};
       this.deck = []; this.deckPos = 0; this.item = null;
       this.turn = null; this.roundStart = 0; this.fuseMs = 0;
@@ -80,8 +82,10 @@
         this.players.splice(i, 1);
       } else {
         p.alive = false; p.hearts = 0; p.connected = false;
-        if (this.turn === id) this.advanceTurn(id);
-        this.checkWin();
+        if (!this.checkWin() && this.phase === 'playing') {
+          if (this.hidden() && this.allDone()) { this.nextItem(); if (this.turn === id) this.advanceTurn(id); }
+          else if (this.turn === id) this.passTurn(id);
+        }
       }
       delete this.typing[id];
       this.event({ k: 'leave', id, name: p.name });
@@ -117,7 +121,7 @@
         this.item = { kind: 'list', unit: d.unit, topic: d.topic, text: it.q, src: it, used: [], hintVotes: [], hintOn: false };
       } else {
         const order = shuffle(it.options.map((_, i) => i));
-        this.item = { kind: 'mcq', unit: d.unit, topic: d.topic, text: it.q, src: it, order, gk: it.gk };
+        this.item = { kind: 'mcq', unit: d.unit, topic: d.topic, text: it.q, src: it, order, gk: it.gk, strikes: {}, done: [] };
       }
       this.dirty = true;
     }
@@ -174,6 +178,32 @@
       this.onTurn();
     }
 
+    // "Everybody answers" test question: typing is hidden and the question
+    // stays until every living skeleton has had a go at it.
+    hidden() { return !!(this.item && this.item.kind === 'mcq' && this.settings.everyoneMcq); }
+    allDone() { return this.alive().every((p) => this.item.done.includes(p.id)); }
+
+    // Next living skeleton after `id` who still has to answer this question.
+    nextPendingAfter(id) {
+      const n = this.players.length;
+      const i = this.players.findIndex((p) => p.id === id);
+      for (let k = 1; k <= n; k++) {
+        const p = this.players[(i + k + n) % n];
+        if (p && p.alive && !this.item.done.includes(p.id)) return p.id;
+      }
+      return null;
+    }
+
+    // Moves the cannon on: to the next skeleton who still owes an answer on a
+    // hidden test question, otherwise just to the next skeleton.
+    passTurn(fromId) {
+      if (this.hidden()) {
+        const nxt = this.nextPendingAfter(fromId);
+        if (nxt) { this.turn = nxt; this.typing = {}; this.dirty = true; this.onTurn(); return; }
+      }
+      this.advanceTurn(fromId);
+    }
+
     onTurn() {
       const p = this.get(this.turn);
       if (p && p.isBot && this.phase === 'playing') this.botThink(p);
@@ -183,7 +213,12 @@
       const p = this.get(id);
       if (!p || !msg) return;
       if (msg.t === 'typing') {
-        if (this.phase === 'playing' && this.turn === id) { this.typing[id] = String(msg.text || '').slice(0, 40); this.dirty = true; }
+        if (this.phase === 'playing' && this.turn === id) {
+          const text = String(msg.text || '').slice(0, 40);
+          // On hidden test questions everyone else only sees dots.
+          this.typing[id] = this.hidden() ? '•'.repeat(Math.min(text.trim().length, 10)) : text;
+          this.dirty = true;
+        }
         return;
       }
       if (msg.t === 'start' && id === this.hostId) { this.start(); return; }
@@ -193,6 +228,7 @@
         if ([1, 2, 3, 4, 5].includes(s.lives)) this.settings.lives = s.lives;
         if (FUSES[s.fuse]) this.settings.fuse = s.fuse;
         if (['mixed', 'test', 'list'].includes(s.mode)) this.settings.mode = s.mode;
+        if (typeof s.everyoneMcq === 'boolean') this.settings.everyoneMcq = s.everyoneMcq;
         if (Array.isArray(s.units)) {
           const ok = s.units.filter((u) => UNITS.some((x) => x.id === u));
           if (ok.length) this.settings.units = ok;
@@ -217,18 +253,10 @@
       const it = this.item;
       if (!text.trim()) return;
       const idx = matchAnswer(it.src, text);
-      // A wrong (or repeated) answer still passes the cannon to the next skeleton.
-      if (idx < 0) {
-        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) });
-        this.revealTo(p, { ok: false, typed: text.slice(0, 40), others: this.openAnswers(it) });
-        this.advanceTurn(p.id); return;
-      }
+      // Wrong or repeated: keep trying. The cannon stays on you and keeps charging.
+      if (idx < 0) { this.typing[p.id] = ''; this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40) }); this.dirty = true; return; }
       const label = it.src.answers[idx].label;
-      if (it.used.includes(idx)) {
-        this.event({ k: 'used', id: p.id, text: label });
-        this.revealTo(p, { ok: false, used: label, others: this.openAnswers(it) });
-        this.advanceTurn(p.id); return;
-      }
+      if (it.used.includes(idx)) { this.typing[p.id] = ''; this.event({ k: 'used', id: p.id, text: label }); this.dirty = true; return; }
       it.used.push(idx);
       const cleared = it.used.length >= it.src.answers.length;
       this.correct(p, label);
@@ -237,24 +265,38 @@
       this.advanceTurn(p.id);
     }
 
+    // "b", "(B)", "c)", "option d" -> that choice in the order the hint shows them.
+    letterPick(it, text) {
+      const m = /^\s*(?:(?:option|choice|answer|letter)\s*)?[(\[]?\s*([a-h])\s*[)\].:]?\s*$/i.exec(text);
+      if (!m) return -1;
+      const i = m[1].toLowerCase().charCodeAt(0) - 97;
+      return i < it.order.length ? i : -1;
+    }
+
     tryMcq(p, text) {
       const it = this.item;
       if (!text.trim()) return;
-      if (matchMcq(it.src, text)) {
-        this.correct(p, it.src.answer);
+      const letter = this.letterPick(it, text);
+      const right = letter >= 0 ? it.order[letter] === it.src.a : matchMcq(it.src, text);
+      const hidden = this.hidden();
+      const shown = hidden ? null : text.slice(0, 40);
+      this.typing[p.id] = '';
+      if (right) {
+        this.correct(p, hidden ? null : it.src.answer);
         this.revealTo(p, { ok: true, answer: it.src.answer, full: it.src.options[it.src.a] });
-        this.nextItem();
-        this.advanceTurn(p.id);
-      } else {
-        // Wrong: a strike. The question stays and the cannon moves on, but the
-        // second strike on a test question fires the cannon at whoever made it,
-        // so nobody can just run through the four choices.
-        it.strikes = (it.strikes || 0) + 1;
-        this.event({ k: 'wrong', id: p.id, text: text.slice(0, 40), strike: it.strikes });
-        if (it.strikes >= MCQ_STRIKES) { this.blast('strikes'); return; }
-        this.revealTo(p, { ok: false, typed: text.slice(0, 40), answer: it.src.answer, full: it.src.options[it.src.a] });
-        this.advanceTurn(p.id);
+        if (hidden) {
+          it.done.push(p.id);
+          if (this.allDone()) { this.event({ k: 'allAnswered' }); this.nextItem(); this.advanceTurn(p.id); }
+          else this.passTurn(p.id);
+        } else { this.nextItem(); this.advanceTurn(p.id); }
+        return;
       }
+      // Wrong: everyone gets two guesses per test question (so nobody can just
+      // run through the choices). The second wrong one fires the cannon.
+      const n = it.strikes[p.id] = (it.strikes[p.id] || 0) + 1;
+      this.event({ k: 'wrong', id: p.id, text: shown, hidden, strike: n });
+      if (n >= MCQ_STRIKES) { this.blast('strikes'); return; }
+      this.dirty = true;
     }
 
     // Pop the right answer up on one player's screen only, so the next
@@ -307,11 +349,19 @@
       p.hearts--;
       if (p.hearts <= 0) { p.hearts = 0; p.alive = false; }
       clearTimeout(p.botTimer);
+      const it = this.item;
+      const hidden = this.hidden();
       let reveal = null;
-      if (this.item && this.item.kind === 'mcq') reveal = this.item.src.answer;
-      this.event({ k: 'blast', id: p.id, out: !p.alive, reveal, question: reveal ? this.item.text : null, strikes: why === 'strikes' });
-      if (this.item && this.item.kind === 'list') this.revealTo(p, { ok: false, blasted: true, others: this.openAnswers(this.item) });
-      this.pendingNext = !!reveal;   // show the next question once the next round starts
+      if (it && it.kind === 'mcq') {
+        reveal = it.src.answer;
+        // Hidden mode: only the blasted skeleton sees the answer; the others
+        // still have to work it out. They are done with this question.
+        if (hidden) { it.done.push(p.id); this.revealTo(p, { ok: false, blasted: true, answer: it.src.answer, full: it.src.options[it.src.a] }); }
+      }
+      this.event({ k: 'blast', id: p.id, out: !p.alive, reveal: hidden ? null : reveal, question: reveal && !hidden ? it.text : null, strikes: why === 'strikes' });
+      if (it && it.kind === 'list') this.revealTo(p, { ok: false, blasted: true, others: this.openAnswers(it) });
+      // Show the next question once the next round starts.
+      this.pendingNext = !!reveal && (!hidden || this.allDone());
       this.phase = 'blast';
       this.nextRoundAt = Date.now() + BLAST_PAUSE;
       this.blastedId = p.id;
@@ -355,8 +405,9 @@
       if (this.phase === 'blast' && now >= this.nextRoundAt) {
         if (!this.checkWin()) {
           const b = this.get(this.blastedId);
-          this.turn = b && b.alive ? b.id : this.nextAliveAfter(this.blastedId);
           if (this.pendingNext) { this.pendingNext = false; this.nextItem(); }
+          if (this.hidden()) this.turn = this.nextPendingAfter(this.blastedId) || this.nextAliveAfter(this.blastedId);
+          else this.turn = b && b.alive ? b.id : this.nextAliveAfter(this.blastedId);
           this.startRound();
         }
       }
@@ -381,7 +432,15 @@
             hint: it.hintOn ? this.openAnswers(it).slice(0, 5).map(maskAnswer) : null,
           };
         }
-        else prompt = { kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk, strikes: it.strikes || 0, maxStrikes: MCQ_STRIKES };
+        else {
+          const hidden = this.hidden();
+          const al = this.alive();
+          prompt = {
+            kind: 'mcq', unit: it.unit, topic: it.topic, text: it.text, hints: it.order.map((i) => it.src.options[i]), gk: it.gk,
+            strikes: it.strikes, maxStrikes: MCQ_STRIKES, hidden,
+            done: hidden ? it.done.filter((id) => al.some((p) => p.id === id)) : null, need: hidden ? al.length : null,
+          };
+        }
       }
       return {
         phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId,
@@ -408,7 +467,7 @@
           setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryList(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
         } else {
           const guess = smart ? it.src.answer : ['no idea', 'router', 'port 80', 'layer 2'][Math.floor(Math.random() * 4)];
-          this.typing[p.id] = guess; this.dirty = true;
+          this.typing[p.id] = this.hidden() ? '•'.repeat(Math.min(guess.length, 10)) : guess; this.dirty = true;
           setTimeout(() => { if (this.turn === p.id && this.item === it && this.phase === 'playing') this.tryMcq(p, guess); if (this.turn === p.id) this.botThink(p); }, 500);
         }
       }, delay);

@@ -223,3 +223,15 @@ input:focus { border-color: #ffd23f; }
   background: rgba(5, 10, 28, 0.7); color: #fff; border: calc(var(--u) * 0.6) solid #3b6db3; border-radius: calc(var(--u) * 1.2);
 }
 #btnMute.off { color: #667; text-decoration: line-through; }
+
+/* hidden test answers: dots while typing, then a check or an X */
+.bubble.dots { letter-spacing: 0.15em; color: #5a4f80; }
+.bubble.flash { padding: calc(var(--u) * 0.4) calc(var(--u) * 2.4); animation: bubPop 0.35s steps(4) both; }
+.bubble.flash .mark { display: inline-block; font-family: 'Tiny5', monospace; font-size: 1.5em; line-height: 1; }
+.bubble.flash.ok { background: #7dff8a; }
+.bubble.flash.ok .mark { color: #0d5a1e; animation: markOk 0.5s steps(5) 0.1s both; }
+.bubble.flash.no { background: #ff7a8a; }
+.bubble.flash.no .mark { color: #5a0d1a; animation: markNo 0.45s steps(6) 0.1s both; }
+@keyframes bubPop { 0% { transform: translateX(-50%) scale(0.3); } 70% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes markOk { 0% { transform: scale(0.5) rotate(-30deg); } 60% { transform: scale(1.4) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes markNo { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-30%); } 40% { transform: translateX(30%); } 60% { transform: translateX(-20%); } 80% { transform: translateX(20%); } }

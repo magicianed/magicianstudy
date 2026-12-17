@@ -120,11 +120,12 @@ open index.html
 A multiplayer networking quiz party game. Skeletons stand on the sea floor around a cartoon cannon on a wooden turntable. The cannon spins to whoever's turn it is while the bubble in its back swells. Type a right answer before it fires, or get blasted into a pile of bones. Last skeleton standing wins.
 
 - **Quick Play** joins an open public room (or opens one); the game starts about 10 seconds after a second player arrives.
-- **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix and units.
+- **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix, units and **Everybody answers MCQ** (on by default).
 - **Practice vs Bots** for solo play.
-- After you answer, or get blasted, the right answer pops up on your screen only.
-- Right or wrong, your answer passes the cannon to the next skeleton. A wrong answer leaves the question up for them, and only right answers count toward a heart.
-- **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. Stuck? Everyone votes with **💡 HINT?**. Once every human has voted (bots go along), the answers nobody has found yet show as first letters and blanks. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer, or press **💡 HINT** to see the four choices first. Each one allows a single miss: the second wrong answer fires the cannon at whoever gave it.
+- Wrong answers don't pass the turn: keep trying until you get it right, while the cannon keeps charging. When you get it right, or get blasted, the right answer pops up on your screen only.
+- **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. Stuck? Everyone votes with **💡 HINT?**. Once every human has voted (bots go along), the answers nobody has found yet show as first letters and blanks. **★ Test questions** are the 30 Cyber 2 Gimkit questions: type the answer in your own words, or press **💡 HINT** to see the choices and type a letter (A–D). Each player gets two guesses; a second miss fires the cannon at them.
+- **Everybody answers MCQ**: every skeleton answers each test question before it changes. Typing stays hidden; bubbles show dots, then ✓ or ✗.
+- Answer checking is forgiving (plurals, small typos, "port 443", "layer one", "the physical layer"), but a wrong choice never counts.
 - Questions come from the Networking Study Guide (Units 1, 3, 4, 5, 6) and live in `cyber-party/js/questions.js`.
 - Multiplayer is peer-to-peer (WebRTC through [PeerJS](https://peerjs.com)): the host's browser runs the game. Some school networks block WebRTC; a home network or phone hotspot works.
 - Source repo: [magicianed/cyber-party](https://github.com/magicianed/cyber-party)

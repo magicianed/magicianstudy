@@ -259,12 +259,19 @@
       case 'start': toast('GO!'); SFX.yourTurn(); break;
       case 'correct':
         SFX.correct(); Scene.pose(e.id, 'cheer', 0.7); Scene.confettiAt(e.id);
-        setTimeout(() => floatAt(e.id, '✓ ' + e.text, 'good'), 20);
+        if (e.text == null) flashBubble(e.id, 'ok');   // hidden test question: just a check mark
+        else setTimeout(() => floatAt(e.id, '✓ ' + e.text, 'good'), 20);
         if (isMe(e.id)) $('answer').value = '';
         if (e.heart) { setTimeout(() => { SFX.heart(); floatAt(e.id, '+1 ♥', 'good'); }, 300); }
         break;
-      case 'wrong': SFX.wrong(); floatAt(e.id, '✗ ' + e.text, 'bad'); if (isMe(e.id)) shakeBar(); if (e.strike === 1) toast('STRIKE ONE!', true); break;
-      case 'used': SFX.wrong(); floatAt(e.id, e.text + ' already used', 'bad'); if (isMe(e.id)) shakeBar(); break;
+      case 'wrong':
+        SFX.wrong();
+        if (e.hidden) flashBubble(e.id, 'no'); else floatAt(e.id, '✗ ' + e.text, 'bad');
+        if (isMe(e.id)) { shakeBar(); $('answer').value = ''; }
+        if (e.strike === 1) toast(isMe(e.id) ? 'STRIKE ONE! ONE GUESS LEFT' : `${nameOf(e.id)}: strike one`, true);
+        break;
+      case 'used': SFX.wrong(); floatAt(e.id, e.text + ' already said', 'bad'); if (isMe(e.id)) { shakeBar(); $('answer').value = ''; } break;
+      case 'allAnswered': toast('EVERYONE ANSWERED! NEXT QUESTION', true); break;
       case 'cleared': SFX.cleared(); toast('TOPIC CLEARED!'); break;
       case 'hintVote': if (!isMe(e.id)) toast(`${e.name} wants a hint 💡`, true); break;
       case 'hint': SFX.heart(); toast('HINT UNLOCKED!', true); break;
@@ -305,6 +312,15 @@
   }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // A check or an X that pops up in someone's speech bubble instead of what
+  // they typed (hidden test questions).
+  const flashes = {};
+  function flashBubble(id, kind) {
+    flashes[id] = { kind, until: Date.now() + 1500, n: (flashes[id] ? flashes[id].n : 0) + 1 };
+    if (state) renderTags(state, sess && sess.myId);
+    setTimeout(() => { if (state && sess) renderTags(state, sess.myId); }, 1550);
+  }
 
   // ---------- drawing the state ----------
   function render(prev) {
@@ -359,6 +375,7 @@
     seg($('setLives'), [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], st.lives, (v) => set({ lives: v }), locked);
     seg($('setFuse'), [['short', 'SHORT'], ['normal', 'NORMAL'], ['long', 'LONG']], st.fuse, (v) => set({ fuse: v }), locked);
     seg($('setMode'), [['mixed', 'MIXED'], ['test', 'TEST ONLY'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v }), locked);
+    seg($('setEveryone'), [[true, 'ON'], [false, 'OFF']], st.everyoneMcq !== false, (v) => set({ everyoneMcq: v }), locked);
     seg($('setUnits'), UNITS.map((u) => [u.id, u.short]), st.units, (v) => {
       const has = st.units.includes(v);
       const next = has ? st.units.filter((x) => x !== v) : st.units.concat(v);
@@ -381,9 +398,12 @@
       $('gkBadge').style.display = p.gk ? 'inline-block' : 'none';
       if (p.kind === 'list') $('foundCount').textContent = `${p.used.length}/${p.total} FOUND`;
       else {
-        const marks = Array.from({ length: p.maxStrikes }, (_, i) => (i < p.strikes ? '✗' : '○')).join(' ');
-        $('foundCount').innerHTML = `STRIKES <span class="${p.strikes ? 'strk' : ''}">${marks}</span>`;
-        $('foundCount').title = `${p.maxStrikes} wrong answers on this question and the cannon fires`;
+        // Strikes belong to whoever has the cannon right now.
+        const k = (p.strikes && p.strikes[s.turn]) || 0;
+        const marks = Array.from({ length: p.maxStrikes }, (_, i) => (i < k ? '✗' : '○')).join(' ');
+        const done = p.hidden ? `${p.done.length}/${p.need} ANSWERED · ` : '';
+        $('foundCount').innerHTML = `${done}STRIKES <span class="${k ? 'strk' : ''}">${marks}</span>`;
+        $('foundCount').title = `Everyone gets ${p.maxStrikes} guesses per test question; the last wrong one fires the cannon` + (p.hidden ? '. The question stays until every skeleton has answered.' : '');
       }
       $('promptText').textContent = p.text;
       $('promptText').classList.toggle('long', p.text.length > 110);
@@ -414,7 +434,7 @@
         $('btnHint').classList.remove('voted'); $('btnHint').disabled = false;
         $('btnHint').title = 'Show the answer choices';
       }
-      $('answer').placeholder = p.kind === 'mcq' ? 'type your answer + enter' : 'name one + enter';
+      $('answer').placeholder = p.kind === 'mcq' ? 'type the answer (or A-D) + enter' : 'name one + enter';
     }
     const wantInput = myTurn && !!p;
     const bar = $('answerBar');
@@ -424,7 +444,8 @@
 
     let wait = '';
     if (s.phase === 'playing') {
-      if (!myTurn) wait = (mine && !mine.alive ? "You're out · watching · " : '') + `<b>${esc(nameOf(s.turn))}</b> is answering…`;
+      const answered = p && p.hidden && p.done.includes(myId) ? 'You answered ✓ · ' : '';
+      if (!myTurn) wait = (mine && !mine.alive ? "You're out · watching · " : answered) + `<b>${esc(nameOf(s.turn))}</b> is answering…`;
     }
     if ($('waitBar').innerHTML !== wait) $('waitBar').innerHTML = wait;
   }
@@ -460,8 +481,23 @@
       const inGame = s.phase === 'playing' || s.phase === 'blast';
       el.classList.toggle('turn', inGame && s.turn === p.id && p.alive);
       el.classList.toggle('out', inGame && !p.alive);
+      const b = el.querySelector('.bubble');
+      const f = flashes[p.id];
+      if (f && Date.now() < f.until && inGame) {
+        // ✓ / ✗ in place of the hidden answer. Re-adding the element restarts the animation.
+        const key = f.kind + f.n;
+        if (b.dataset.flash !== key) {
+          b.dataset.flash = key; b.className = 'bubble flash ' + f.kind;
+          b.innerHTML = `<span class="mark">${f.kind === 'ok' ? '✓' : '✗'}</span>`;
+        }
+        continue;
+      }
+      if (f) delete flashes[p.id];
+      if (b.dataset.flash) { b.dataset.flash = ''; b.className = 'bubble'; b.textContent = ''; }
       const typed = inGame && s.turn === p.id && s.typing && s.typing[p.id] ? s.typing[p.id] : '';
-      const b = el.querySelector('.bubble'); if (b.textContent !== typed) b.textContent = typed;
+      const masked = inGame && s.prompt && s.prompt.hidden;
+      b.classList.toggle('dots', !!(masked && typed));
+      if (b.textContent !== typed) b.textContent = typed;
     }
     for (const id in tagEls) if (!keep.has(id)) { tagEls[id].remove(); delete tagEls[id]; }
   }

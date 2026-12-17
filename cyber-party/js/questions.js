@@ -5,8 +5,8 @@
 // Two kinds of prompt:
 //   list -> "name one" prompts with many right answers. The topic stays on the
 //           prompt until every answer has been used, then moves on.
-//   mcq  -> one right answer out of four. One correct pick and the game moves
-//           to the next prompt.
+//   mcq  -> one right answer out of four, typed in (or its letter A-D from
+//           the hint list). Each player gets two guesses.
 //
 // In a list answer, the first string is what is shown on screen; the rest
 // are other spellings that also count. A RegExp also counts as a spelling.
@@ -33,15 +33,15 @@
               layer(4, 'Transport'), layer(5, 'Session'), layer(6, 'Presentation'), layer(7, 'Application'),
             ]),
             mcq('A cable is damaged so that no electrical pulses, light, or radio signals reach the next device. At which OSI layer does this problem exist?',
-              ['Layer 1, Physical', 'Layer 2, Data Link', 'Layer 3, Network', 'Layer 4, Transport'], true, ['Physical', /physical|^layer1$|^l1$|^1$/]),
+              ['Layer 1, Physical', 'Layer 2, Data Link', 'Layer 3, Network', 'Layer 4, Transport'], true, ['Physical', /physical|^layer1$|^l1$|^1$|^(the)?(first|bottom|lowest)(layer)?$/]),
             mcq('Which OSI layer is responsible for addressing, routing, and finding the path data takes from one network to another?',
               ['Layer 3, Network', 'Layer 2, Data Link', 'Layer 4, Transport', 'Layer 7, Application'], true, ['Network', /^network(layer)?$|^layer3$|^l3$|^3$/]),
             mcq('Which OSI layer converts compressed, encrypted, or encoded data into readable plain text?',
               ['Presentation', 'Session', 'Application', 'Transport'], false, ['Presentation', /presentation|^layer6$|^l6$|^6$/]),
             mcq('"Please Do Not Throw Sausage Pizza Away" lists the OSI layers in which order?',
-              ['Layer 1 up to Layer 7', 'Layer 7 down to Layer 1', 'Only the upper layers', 'Alphabetical order'], false, ['Layer 1 up to 7', /^(layer)?1(up)?to(layer)?7$|^17$|bottom|^up/]),
+              ['Layer 1 up to Layer 7', 'Layer 7 down to Layer 1', 'Only the upper layers', 'Alphabetical order'], false, ['Layer 1 up to 7', /^(from)?(layer)?1(up)?to(layer)?7$|^17$|bottom(to(the)?)?(up|top)|^up($|ward|from|to)|physical(up)?to(the)?application/]),
             mcq('On the SENDING device, which way does data move through the OSI layers?',
-              ['Down, from Layer 7 to Layer 1', 'Up, from Layer 1 to Layer 7', 'Only through Layers 3 and 4', 'It skips the Physical layer'], false, ['Down, 7 to 1', /down|^(layer)?7to(layer)?1$|^71$|toptobottom/]),
+              ['Down, from Layer 7 to Layer 1', 'Up, from Layer 1 to Layer 7', 'Only through Layers 3 and 4', 'It skips the Physical layer'], false, ['Down, 7 to 1', /down|^(from)?(layer)?7to(layer)?1$|^71$|top(to(the)?)?(bottom|down)|application(down)?to(the)?physical/]),
           ]
         },
         {
@@ -56,7 +56,7 @@
               A('SD-WAN', 'software defined wan', 'software-defined wan'),
             ]),
             mcq('A school lab connects all 20 PCs to a single central switch, and the switch fails during class. What is the result?',
-              ['Every PC loses connectivity, because the switch is a single point of failure', 'Only the PC closest to the switch goes down', 'The PCs automatically form a mesh and keep working', 'Traffic reroutes around the ring'], true, ['They all lose connectivity', /(all|every|whole|entire).*(lose|lost|down|offline|disconnect|fail|stop|nointernet|noconnect)|singlepoint|everyone|noone|nobody/]),
+              ['Every PC loses connectivity, because the switch is a single point of failure', 'Only the PC closest to the switch goes down', 'The PCs automatically form a mesh and keep working', 'Traffic reroutes around the ring'], true, ['They all lose connectivity', /(all|every|whole|entire|network|lab|they|pcs|computers).*(lose|lost|down|offline|disconnect|fail|stop|nointernet|noconnect|cant|cannot|break|crash|dead)|singlepoint|everyone|noone|nobody|noneof|nothingworks/]),
             mcq('In which topology is every device connected to every other device?',
               ['Mesh', 'Star', 'Bus', 'Ring'], false, ['Mesh', /^mesh/]),
             mcq('In which model does each machine act as both client and server and control its own usernames, passwords, and rights?',
@@ -149,7 +149,7 @@
             mcq('Give a private IPv4 address, one that is not routed on the Internet backbone. (Any private address counts.)',
               ['172.20.14.5', '8.8.8.8', '172.32.1.1', '193.168.1.1'], true, ['172.20.14.5', /^10\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\./]),
             mcq('Which address is the IPv4 loopback used to test a device\'s own network interface?',
-              ['127.0.0.1', '169.254.0.1', '255.255.255.255', '0.0.0.0'], false, ['127.0.0.1', /^127\./]),
+              ['127.0.0.1', '169.254.0.1', '255.255.255.255', '0.0.0.0'], false, ['127.0.0.1', /^127\.|localhost|^loopback$/]),
             mcq('A MAC address is made of how many hexadecimal digits?',
               ['12', '8', '32', '6'], false, ['12', /^12/]),
             mcq('What first-octet range belongs to Class B?',
@@ -163,9 +163,9 @@
             mcq('A PC has the correct IP address and subnet mask and can ping devices on its own network, but it cannot reach any device on other networks. What is the most likely cause?',
               ['A missing or incorrect default gateway', 'A duplicate MAC address', 'A bad Ethernet cable', 'The DNS server is down'], true, ['Wrong default gateway', /gateway/]),
             mcq('Computer A (192.168.1.10) sends a packet to Computer B (172.16.5.20) on a different network. In the first step, what destination addresses does Computer A put on the packet?',
-              ['Computer B\'s IP address and the router\'s MAC address', 'The router\'s IP address and Computer B\'s MAC address', 'Computer B\'s IP address and Computer B\'s MAC address', 'The broadcast IP and the broadcast MAC'], true, ['B’s IP + the router’s MAC', /b.{0,6}ip.*router.{0,4}mac|router.{0,4}mac.*b.{0,6}ip/]),
+              ['Computer B\'s IP address and the router\'s MAC address', 'The router\'s IP address and Computer B\'s MAC address', 'Computer B\'s IP address and Computer B\'s MAC address', 'The broadcast IP and the broadcast MAC'], true, ['B’s IP + the router’s MAC', /b.{0,6}ip.*router.{0,4}mac|router.{0,4}mac.*b.{0,6}ip|ip(of|for)?(computer)?b.*mac(of|for)?(the)?router|mac(of|for)?(the)?router.*ip(of|for)?(computer)?b/]),
             mcq('When a router forwards a packet to the next hop, what changes?',
-              ['The MAC addresses are replaced; the destination IP stays the same', 'The destination IP changes; the MACs stay the same', 'Both the IP and MAC addresses stay the same', 'The packet gets a new source IP every hop'], false, ['The MAC addresses', /^(the)?macs?(address|addresses)?(change|changes|getreplaced|arereplaced|replaced|getchanged)?$|^(change|replace)(the|s)?mac/]),
+              ['The MAC addresses are replaced; the destination IP stays the same', 'The destination IP changes; the MACs stay the same', 'Both the IP and MAC addresses stay the same', 'The packet gets a new source IP every hop'], false, ['The MAC addresses', /^(the)?macs?(address|addresses)?(change|changes|getreplaced|arereplaced|replaced|getchanged)?$|^(change|replace)(the|s)?mac|newmac|(destination|dest)?ip(address)?(stays|remains|doesnt|doesnot|isunchanged|unchanged|isthesame|isnotchanged)/]),
           ]
         },
         {
@@ -206,7 +206,7 @@
             mcq('An IPv6 link-local address always starts with what?',
               ['FE80:', '2001:', '::1', '169.254'], false, ['FE80', /^fe80/]),
             mcq('Which IP type has NO broadcast?',
-              ['IPv6', 'IPv4', 'Both have broadcast', 'Neither uses addresses'], false, ['IPv6', /^(ip)?v?6$|ipv6/]),
+              ['IPv6', 'IPv4', 'Both have broadcast', 'Neither uses addresses'], false, ['IPv6', /^(ip)?v?6$|ipv6|version6/]),
           ]
         },
         {
@@ -244,7 +244,7 @@
             mcq('A router learns routes to 10.10.20.0/24 from a static route (AD 1), EIGRP (AD 90), and OSPF (AD 110). Which route does it use, and what happens if the static route is removed?',
               ['It uses the static route; if removed, it switches to EIGRP', 'It uses OSPF; if removed, it switches to EIGRP', 'It uses EIGRP; if removed, it switches to static', 'It load-balances across all three'], true, ['Static, then EIGRP', /static.*eigrp/]),
             mcq('Which route wins: 10.0.0.0/16 or 10.0.5.0/24, for a packet going to 10.0.5.9?',
-              ['10.0.5.0/24, because the longer prefix is more specific', '10.0.0.0/16, because it covers more addresses', 'Whichever was learned first', 'Neither; the packet is dropped'], false, ['10.0.5.0/24', /\/24|^10\.0\.5|longer|specific/]),
+              ['10.0.5.0/24, because the longer prefix is more specific', '10.0.0.0/16, because it covers more addresses', 'Whichever was learned first', 'Neither; the packet is dropped'], false, ['10.0.5.0/24', /\/24|^10\.0\.5|longe|specific/]),
           ]
         },
       ]
@@ -296,11 +296,11 @@
             mcq('A user types www.bank.com and lands on a look-alike site because a DNS server cached a fake IP address. Which attack is this, and which feature helps prevent it?',
               ['DNS spoofing (cache poisoning), prevented by DNSSEC', 'A DDoS attack, prevented by a firewall', 'Adversary-in-the-middle, prevented by DHCP', 'Phishing, prevented by a CNAME record'], true, ['DNS spoofing (cache poisoning), stopped by DNSSEC', /(spoof|poison).*dnssec|dnssec.*(spoof|poison)/]),
             mcq('Which DNS record type maps a hostname to an IPv6 address?',
-              ['AAAA', 'A', 'MX', 'PTR'], true, ['AAAA', /^(quad)?aaaa$|^4a$/]),
+              ['AAAA', 'A', 'MX', 'PTR'], true, ['AAAA', /^(quad)?aaaa$|^4a$|^quada$/]),
             mcq('Which DNS record does a reverse lookup (IP address to name)?',
               ['PTR', 'CNAME', 'NS', 'TXT'], false, ['PTR', /^ptr$|pointer/]),
             mcq('Which kind of DNS server gives answers from a saved (cached) copy?',
-              ['Non-authoritative', 'Authoritative', 'Primary', 'Root'], false, ['Non-authoritative', /^nonauth/]),
+              ['Non-authoritative', 'Authoritative', 'Primary', 'Root'], false, ['Non-authoritative', /^(non|not)auth|^cach/]),
           ]
         },
       ]
@@ -315,7 +315,7 @@
             mcq('Router A is the Active router and Router B is the Standby router, and every PC uses the Virtual IP as its default gateway. Router A crashes. What happens next?',
               ['Router B takes over the Virtual IP, and the PCs keep using the same gateway address', 'Every PC must be reconfigured with Router B\'s address', 'The network goes down until Router A is fixed', 'The PCs switch to APIPA addresses'], true, ['Router B takes over the Virtual IP', /(routerb|^b|standby).*(take|become|own|active|virtual|vip)|takesover/]),
             mcq('Devices in two different VLANs need what to talk to each other?',
-              ['A router (or subinterfaces)', 'A longer cable', 'A second switch', 'Nothing; VLANs share traffic'], false, ['A router', /router|subinterface|layer3switch|l3switch/]),
+              ['A router (or subinterfaces)', 'A longer cable', 'A second switch', 'Nothing; VLANs share traffic'], false, ['A router', /router|routing|subinterface|layer3switch|l3switch|^3switch$/]),
             mcq('What lets ONE physical router port serve many VLANs (like Gig0/1.10, .20, .30)?',
               ['Subinterfaces', 'A crossover cable', 'APIPA', 'Band steering'], false, ['Subinterfaces', /subinterface|^subint/]),
           ]
@@ -337,7 +337,7 @@
               A('Wrong default gateway', /gateway/), A('Missing or conflicting route', /route/),
             ]),
             mcq('What is the default route that is used when no specific route matches?',
-              ['0.0.0.0/0', '127.0.0.1/8', '255.255.255.255/32', '169.254.0.0/16'], false, ['0.0.0.0/0', /^0\.0\.0\.0(\/0)?$/]),
+              ['0.0.0.0/0', '127.0.0.1/8', '255.255.255.255/32', '169.254.0.0/16'], false, ['0.0.0.0/0', /^0\.0\.0\.0(\/0)?$|^quad(zero|0)s?$/]),
             mcq('Which command shows the path packets take and the delay at each hop?',
               ['traceroute / tracert', 'netstat', 'arp', 'ipconfig'], false, ['traceroute / tracert', /^tracert$|^traceroute$/]),
           ]
@@ -366,7 +366,7 @@
             mcq('Three neighboring access points all use the 2.4 GHz band. Which channel assignment avoids overlapping interference?',
               ['Channels 1, 6, and 11', 'Channels 1, 2, and 3', 'Channels 3, 7, and 12', 'All three on channel 6'], true, ['1, 6, and 11', /^(ch|channel|channels)?1(and)?6(and)?11$/]),
             mcq('A school wants each staff member to sign in with an individual username and password, using the strongest security currently available. Which configuration fits?',
-              ['WPA3-Enterprise (802.1X)', 'WPA3-Personal (PSK)', 'WPA2-Personal (PSK)', 'WEP with a shared key'], true, ['WPA3-Enterprise', /wpa3.*(enterprise|802\.?1x)|^802\.1x$/]),
+              ['WPA3-Enterprise (802.1X)', 'WPA3-Personal (PSK)', 'WPA2-Personal (PSK)', 'WEP with a shared key'], true, ['WPA3-Enterprise', /wpa3.*(ent|802\.?1x)|^802\.1x$/]),
             mcq('Which antenna focuses its signal in one direction, like a flashlight, to link buildings?',
               ['Directional', 'Omnidirectional', 'Mesh', 'Dipole bubble'], false, ['Directional', /^directional/]),
             mcq('Which band goes farther and through walls but is the most crowded?',
@@ -377,49 +377,141 @@
     },
   ];
 
+  // ---------- answer checking ----------
+  // People type answers in all sorts of ways ("the physical layer", "L1",
+  // "port 443", "a mesh topology", "two networks of 128"), so a typed answer
+  // is compared in several forms:
+  //   1. squashed text (lowercase, no spaces or punctuation) against the
+  //      answer's spellings and RegExps,
+  //   2. the same after dropping filler ("the", "it's", "I think") and
+  //      generic words ("layer", "port", "record", "cable"...),
+  //   3. word stems, so plurals and -ing/-ed endings don't matter,
+  //   4. one-letter typos in longer words,
+  //   5. for test questions, how much the answer looks like the right choice
+  //      and not like any wrong one.
   function norm(s) {
-    return String(s).toLowerCase().replace(/&/g, 'and').replace(/wi-?fi/g, 'wifi')
+    return String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/&/g, 'and').replace(/wi-?fi/g, 'wifi')
       .replace(/[^a-z0-9.:/+]/g, '').replace(/^\.+|\.+$/g, '');
   }
 
+  const FILLER = new Set(('the an is are was were be been being it its of for by with i im ive think answer answers maybe probably ' +
+    'would will called use uses used using that thats this which they there um uh so just my guess pretty sure option choice ' +
+    'what whats correct right go goes going from one\'s please hmm ok okay').split(' '));
+  const GENERIC = new Set(('layer layers protocol protocols record records connector connectors cable cables cabling type types ' +
+    'topology topologies network networks address addresses standard standards command commands port ports number numbers wire wires wiring pair').split(' '));
+  const NEUTRAL = new Set('a and or to from on in at as then also both'.split(' '));
+  const NEGATE = new Set('not no never dont doesnt cant cannot isnt wont without'.split(' '));
+  const NUMS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+    eleven: '11', twelve: '12', twenty: '20', thirty: '30', forty: '40', fifty: '50', hundred: '100' };
+
+  function tokens(s) {
+    return String(s).toLowerCase().replace(/[’‘'`]/g, '').replace(/&/g, ' and ').replace(/\+/g, 'plus').replace(/wi-?fi/g, 'wifi')
+      .replace(/([a-z])\/([a-z])/g, '$1 $2').split(/[^a-z0-9.:/]+/)
+      .map((t) => t.replace(/^[.:/]+|[.:/]+$/g, '')).filter(Boolean).map((t) => NUMS[t] || t);
+  }
+  function stem(w) {
+    if (w.length === 4 && /[^su]s$/.test(w)) return w.slice(0, 3);   // macs -> mac
+    if (w.length < 5 || !/^[a-z]+$/.test(w)) return w;
+    const r = w.replace(/(ations?|ions?|ments?|ings?|ed|es|s|e)$/, '');
+    return r.length >= 3 ? r : w;
+  }
+  // k1: without filler; k2: also without generic words. A leading "a" is an
+  // article ("a mesh"), anywhere else it is a letter ("class a").
+  function keys(s) {
+    const t = tokens(s);
+    let f = t.filter((w) => !FILLER.has(w)); if (!f.length) f = t;
+    let g = f.filter((w) => !GENERIC.has(w)); if (!g.length) g = f;
+    const dropA = (xs) => (xs.length > 1 && xs[0] === 'a' ? xs.slice(1) : xs);
+    const k1 = dropA(f), k2 = dropA(g);
+    return { k1: k1.join(''), k2: k2.join(''), s1: k1.map(stem).join(''), s2: k2.map(stem).join(''), words: k2.map(stem), t1: k1, t2: k2 };
+  }
+
   function lev(a, b) {
-    if (Math.abs(a.length - b.length) > 1) return 9;
+    if (Math.abs(a.length - b.length) > 2) return 9;
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+        i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : 9);   // swapped letters
     return d[a.length][b.length];
+  }
+  // Typos: one wrong or swapped letter in a 5+ letter word, two in a 10+
+  // letter one. Never in numbers or short words ("class f" is not "class a").
+  function nearWord(a, b) {
+    if (a === b) return true;
+    if (/\d/.test(a) || /\d/.test(b) || Math.min(a.length, b.length) < 5) return false;
+    return lev(a, b) <= (Math.min(a.length, b.length) >= 10 ? 2 : 1);
+  }
+  function nearWords(xs, ys) {
+    if (xs.length === ys.length) return xs.some((x, i) => x !== ys[i]) && xs.every((x, i) => nearWord(x, ys[i]));
+    // "smartjak" vs "smart jack": compare the whole thing when spaces differ.
+    const a = xs.join(''), b = ys.join('');
+    return Math.min(a.length, b.length) >= 7 && nearWord(a, b);
+  }
+
+  const kcache = new Map();
+  const keysOf = (al) => { let k = kcache.get(al); if (!k) { k = keys(al); kcache.set(al, k); } return k; };
+  const forms = (text) => { const k = keys(text); return { n: norm(text), ...k }; };
+  // Match against one spelling (string or RegExp). Level 0 = exact forms,
+  // level 1 = word stems (plurals, -ing...), level 2 = small typos.
+  function hits(al, f, level) {
+    if (al instanceof RegExp) return level === 0 && (al.test(f.n) || al.test(f.k1) || al.test(f.k2));
+    const k = keysOf(al);
+    if (level === 0) return norm(al) === f.n || k.k1 === f.k1 || k.k2 === f.k2;
+    if (level === 1) return k.s1 === f.s1 || k.s2 === f.s2;
+    return nearWords(k.t2, f.t2) || nearWords(k.t1, f.t1);
   }
 
   // Returns the index of the answer the text matches, or -1.
   function matchAnswer(item, text) {
-    const n = norm(text);
-    if (!n) return -1;
-    // Exact first, so "6" never fuzzily becomes "6a".
-    for (let i = 0; i < item.answers.length; i++) {
-      for (const al of item.answers[i].aliases) {
-        if (al instanceof RegExp ? al.test(n) : norm(al) === n) return i;
-      }
-    }
-    if (n.length >= 6) {
-      for (let i = 0; i < item.answers.length; i++) {
-        for (const al of item.answers[i].aliases) {
-          if (!(al instanceof RegExp) && norm(al).length >= 6 && !/\d/.test(al) && lev(norm(al), n) <= 1) return i;
-        }
-      }
-    }
+    const f = forms(text);
+    if (!f.n) return -1;
+    // Exact first, so "HTTPS" never becomes "HTTP" and "6" never becomes "6a".
+    for (let level = 0; level < 3; level++)
+      for (let i = 0; i < item.answers.length; i++) for (const al of item.answers[i].aliases) if (hits(al, f, level)) return i;
     return -1;
+  }
+
+  // Word sets for scoring a test answer against its four choices.
+  function mcqInfo(item) {
+    if (item.__info) return item.__info;
+    const sets = item.options.map((o) => new Set(keys(o).words.filter((w) => !NEUTRAL.has(w))));
+    const right = new Set([...sets[item.a], ...(typeof item.accept[0] === 'string' ? keys(item.accept[0]).words : [])].filter((w) => !NEUTRAL.has(w)));
+    const wrongSets = sets.filter((_, i) => i !== item.a);
+    const wrongAll = new Set(wrongSets.flatMap((x) => [...x]));
+    const same = (a, b) => a.size === b.size && [...a].every((w) => b.has(w));
+    // If a wrong choice has exactly the same words in a different order
+    // (TCP then UDP vs UDP then TCP), word scoring can't tell them apart.
+    const usable = !wrongSets.some((w) => same(w, sets[item.a]));
+    const distinct = new Set([...right].filter((w) => !wrongAll.has(w)));
+    const wrongOnly = new Set([...wrongAll].filter((w) => !right.has(w)));
+    return (item.__info = { usable, right, distinct, wrongOnly });
   }
 
   // True if the typed text is an accepted answer to a test (mcq) question.
   function matchMcq(item, text) {
-    const n = norm(text);
-    if (!n) return false;
+    const f = forms(text);
+    if (!f.n) return false;
     const accepts = item.accept.concat([item.options[item.a]]);
-    for (const al of accepts) if (al instanceof RegExp ? al.test(n) : norm(al) === n) return true;
-    if (n.length >= 6) for (const al of accepts) if (!(al instanceof RegExp) && norm(al).length >= 6 && !/\d/.test(al) && lev(norm(al), n) <= 1) return true;
-    return false;
+    const wrong = item.options.filter((_, i) => i !== item.a);
+    // Level by level, the right answer first; typing one of the wrong
+    // choices (or something very close to one) is never accepted.
+    for (let level = 0; level < 3; level++) {
+      if (accepts.some((al) => hits(al, f, level))) return true;
+      if (wrong.some((o) => hits(o, f, level))) return false;
+    }
+    // Otherwise: does it use words only the right choice has, and none that
+    // only a wrong choice has?
+    const info = mcqInfo(item);
+    if (!info.usable) return false;
+    const words = f.words.filter((w) => !NEUTRAL.has(w));
+    if (!words.length) return false;
+    if (words.some((w) => NEGATE.has(w) && !info.right.has(w))) return false;
+    if (words.some((w) => info.wrongOnly.has(w))) return false;
+    if (!words.some((w) => info.distinct.has(w))) return false;
+    const inRight = words.filter((w) => info.right.has(w) || GENERIC.has(w)).length;
+    return inRight / words.length >= 0.5;
   }
 
-  window.CP_QUESTIONS = { UNITS, matchAnswer, matchMcq, norm };
+  window.CP_QUESTIONS = { UNITS, matchAnswer, matchMcq, norm, keys };
 })();

@@ -61,6 +61,7 @@
         <div class="set"><span class="lbl">HEARTS</span><div class="seg" id="setLives"></div></div>
         <div class="set"><span class="lbl">CANNON FUSE</span><div class="seg" id="setFuse"></div></div>
         <div class="set"><span class="lbl">QUESTIONS</span><div class="seg" id="setMode"></div></div>
+        <div class="set" title="On test questions everyone has to answer before the question changes, and typed answers stay hidden (✓ or ✗ only)."><span class="lbl">EVERYBODY ANSWERS MCQ</span><div class="seg" id="setEveryone"></div></div>
       </div>
       <div class="lobby-bottom">
         <div class="set units"><span class="lbl">UNITS</span><div class="seg wrap" id="setUnits"></div></div>
@@ -104,10 +105,11 @@
       <h2>HOW TO PLAY</h2>
       <ul>
         <li>The cannon on the turntable spins to face whoever's turn it is, and its bubble keeps swelling.</li>
-        <li>Type your answer to the networking question and press Enter before it fires. Right or wrong, the cannon then spins to the next skeleton, but only right answers count.</li>
+        <li>Type your answer to the networking question and press Enter before it fires. Wrong? Keep trying: the cannon stays on you and keeps swelling until you get it right. A right answer spins it to the next skeleton.</li>
         <li><b>Name-one</b> prompts have lots of right answers. The topic stays until every answer is found, and no repeats. Everyone lost? Everyone taps <b>💡 HINT?</b> to vote; once every player has voted (bots go along with you), the missing answers show as first letters and blanks.</li>
-        <li><b>Test questions</b> (★) come from the Cyber 2 test. Type the answer too. Stuck? Tap <b>💡 HINT</b> to see the four choices, then type the right one. Careful: each test question allows only one miss. The second wrong answer fires the cannon at whoever gave it.</li>
-        <li>A wrong answer passes the same question to the next skeleton. Get blasted and you lose a heart. Every 6 right answers wins a heart back.</li>
+        <li><b>Test questions</b> (★) come from the Cyber 2 test. Type the answer in your own words, or tap <b>💡 HINT</b> to see the choices and type its letter (A, B, C or D). You get two guesses: a second wrong one fires the cannon at you.</li>
+        <li><b>Everybody answers MCQ</b> (on by default, in the lobby): every skeleton has to answer each test question before it changes. Nobody sees what you type; your bubble just shows ✓ or ✗.</li>
+        <li>Get blasted and you lose a heart. Every 6 right answers wins a heart back.</li>
         <li>Last skeleton standing wins.</li>
       </ul>
       <button id="btnHowClose" class="btn yellow">GOT IT</button>
