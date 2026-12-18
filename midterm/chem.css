@@ -1,0 +1,123 @@
+/* Catalyst — chemistry pieces on the cartoon stage */
+.lab-tile { stroke: rgba(255, 255, 255, .035); stroke-width: 2; fill: none; }
+.lab-shelf { fill: #3a2c22; }
+.lab-jars rect, .lab-jars path { stroke: #0c1a20; stroke-width: 2; opacity: .55; }
+.lab-sign rect { fill: #ffcc33; stroke: #0c1a20; stroke-width: 3; }
+.lab-sign .lab-sign-i { fill: none; stroke: #0c1a20; stroke-width: 3; }
+.lab-sign text { font: 800 11px var(--display); fill: #0c1a20; letter-spacing: .06em; }
+.counter-top { fill: #3c4a52; stroke: #0b1418; stroke-width: 2; }
+.counter { fill: #1d2a31; }
+.counter-line { stroke: rgba(255, 255, 255, .05); stroke-width: 2; }
+.board { fill: #0f2a22; } .board-in { fill: none; stroke: rgba(255, 255, 255, .06); stroke-width: 2; }
+.space { fill: #070a16; }
+.star-dot { fill: #cfe3ff; animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .2; } }
+
+.prop .glass, .glass { fill: rgba(170, 225, 255, .14); stroke: #d8f1ff; stroke-width: 2.6; stroke-linejoin: round; }
+.prop .liq { stroke: none; opacity: .9; }
+.prop .grad { stroke: #d8f1ff; stroke-width: 1.6; fill: none; opacity: .7; }
+.prop-t { font: 800 14px var(--display); fill: #f3efe6; stroke: #0c0b0f; stroke-width: 4px; paint-order: stroke; }
+.prop .bottle { fill: #8a4b1d; }
+.prop .cap-off { fill: none; stroke-dasharray: 4 3; }
+.label-t { font: 800 9.5px var(--display); fill: #17131f; stroke: none !important; letter-spacing: .04em; }
+.label-t.sm { font-size: 9px; }
+.clip-n { font: 700 8px var(--mono); fill: #17131f; stroke: none !important; }
+.clip-l { stroke: #9a93a6 !important; stroke-width: 2.4 !important; fill: none; }
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flick .18s ease-in-out infinite alternate; }
+@keyframes flick { to { transform: scale(.94, 1.06); } }
+.flame-o { fill: #ff8a3d; stroke: #b33a12 !important; } .flame-i { fill: #5aa9ff; stroke: none !important; }
+.prop.fire .flame-i { fill: #ffd34d; }
+.big-flame .flame { animation: flare .3s ease-in-out infinite alternate; }
+@keyframes flare { from { transform: scale(1.8, 2.2); } to { transform: scale(2.1, 2.6); } }
+.faucet { fill: none; stroke: #b9b5c2 !important; stroke-width: 9 !important; stroke-linecap: round; }
+.sink-in { fill: #4b5560; }
+.stream { stroke: #8fd3ff !important; stroke-width: 8 !important; stroke-dasharray: 10 8; animation: flow .5s linear infinite; opacity: .9; }
+@keyframes flow { to { stroke-dashoffset: -36; } }
+.shard { fill: rgba(200, 240, 255, .55); stroke: #d8f1ff !important; }
+.handle { stroke: #b07a45 !important; stroke-width: 6 !important; }
+.glassbox { fill: #c0392b; }
+.filter { fill: #fbf6ea; opacity: .85; }
+.pencil { stroke: #777 !important; stroke-width: 1.6 !important; stroke-dasharray: 3 3; }
+.ink-dot { fill: #17131f; }
+.tube { stroke: #d8f1ff !important; stroke-width: 6 !important; fill: none; }
+.condenser { fill: rgba(90, 169, 255, .25); stroke: #d8f1ff !important; }
+.ice { fill: #cdeeff; opacity: .95; }
+.puddle { fill: #8fd3ff; opacity: .85; }
+.apple-in { fill: #fff4cf; } .apple-brown { fill: #b5793c; }
+.rust { fill: #a8521f; } .rust2 { fill: #7a3510; stroke: none !important; }
+.log { stroke: #6b3e1e !important; stroke-width: 8 !important; }
+.foil { fill: #d9dde4; } .lead { fill: #59616e; }
+.sun-rays { animation: spin 14s linear infinite; transform-box: view-box; transform-origin: 0 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* atoms */
+.atom .shell { fill: none; stroke: rgba(160, 210, 255, .35); stroke-width: 2; stroke-dasharray: 4 5; }
+.atom .shell.hi { stroke: #ffcc33; stroke-dasharray: none; stroke-width: 3; }
+.orbit { transform-box: view-box; transform-origin: 0 0; animation: spin 12s linear infinite; }
+.electron { fill: #5aa9ff; stroke: #0c1a33; stroke-width: 2; filter: drop-shadow(0 0 4px rgba(90, 169, 255, .8)); }
+.electron.hi { fill: #ffcc33; filter: drop-shadow(0 0 6px rgba(255, 204, 51, .9)); }
+.proton { fill: #ff4f5e; stroke: #5a0f18; stroke-width: 1.6; }
+.neutron { fill: #a9a6b4; stroke: #3a3845; stroke-width: 1.6; }
+.nuc-blob { fill: #c2566a; stroke: #5a0f18; stroke-width: 2.4; }
+.nuc-t { font: 800 11px var(--display); fill: #fff; }
+.atom-tag { fill: rgba(12, 11, 15, .85); stroke: rgba(255, 255, 255, .25); stroke-width: 1; }
+.atom-tag-t { font: 800 14px var(--display); fill: #f3efe6; }
+.charge circle { stroke: #0c0b0f; stroke-width: 2.6; }
+.charge text { font: 800 17px var(--display); }
+.charge.zero circle { fill: #3a3545; } .charge.zero text { fill: #f3efe6; }
+.charge.pos circle { fill: #ff4f5e; } .charge.pos text { fill: #fff; }
+.charge.neg circle { fill: #5aa9ff; } .charge.neg text { fill: #061a33; }
+.e-lbl { font: 800 12px var(--display); fill: #8fd3ff; }
+
+/* nuclide notation */
+.nuclide text { paint-order: stroke; stroke: #0c0b0f; stroke-width: 4px; }
+.nsym { font-family: var(--display); font-weight: 800; fill: #f3efe6; }
+.nz { font-family: var(--mono); font-weight: 700; fill: #c9c1b3; }
+.nuclide .hi-y { fill: #ffcc33; } .nuclide .hi-g { fill: #4ee39b; } .nuclide .hi-r { fill: #ff4f5e; } .nuclide .hi-b { fill: #5aa9ff; } .nuclide .hi-v { fill: #b18cff; }
+
+/* particles */
+.pbox { fill: rgba(255, 255, 255, .04); stroke: rgba(255, 255, 255, .3); stroke-width: 2; }
+.pt { fill: #5aa9ff; stroke: #0c1a33; stroke-width: 1.6; }
+.particles.solid .pt { fill: #b18cff; } .particles.liquid .pt { fill: #5aa9ff; } .particles.gas .pt { fill: #4ee39b; } .particles.plasma .pt { fill: #ff8a3d; }
+.particles.plasma .pt.e { fill: #8fd3ff; }
+.particles.glowing .pbox { fill: rgba(255, 138, 61, .12); stroke: #ff8a3d; filter: drop-shadow(0 0 10px rgba(255, 138, 61, .6)); }
+.pt.vib { animation: vib .14s ease-in-out infinite alternate; }
+@keyframes vib { to { transform: translate(1.6px, -1.2px); } }
+.pt.slide { animation: slide 1.6s ease-in-out infinite alternate; }
+@keyframes slide { 33% { transform: translate(5px, -2px); } 66% { transform: translate(-4px, 1px); } to { transform: translate(3px, 2px); } }
+.pt.gas.g0 { animation: gas0 1.7s ease-in-out infinite alternate; } .pt.gas.g1 { animation: gas1 1.3s ease-in-out infinite alternate; }
+.pt.gas.g2 { animation: gas2 2.1s ease-in-out infinite alternate; } .pt.gas.g3 { animation: gas3 1.5s ease-in-out infinite alternate; }
+@keyframes gas0 { to { transform: translate(28px, 22px); } } @keyframes gas1 { to { transform: translate(-30px, 18px); } }
+@keyframes gas2 { to { transform: translate(22px, -26px); } } @keyframes gas3 { to { transform: translate(-20px, -24px); } }
+
+/* radiation */
+.gwave { fill: none; stroke: #b18cff; stroke-width: 4; filter: drop-shadow(0 0 6px rgba(177, 140, 255, .8)); }
+.photon { fill: none; stroke-width: 3.4; filter: drop-shadow(0 0 5px currentColor); }
+.spec { fill: #07060a; stroke: rgba(255, 255, 255, .25); stroke-width: 1.5; }
+.spec-line { filter: drop-shadow(0 0 4px rgba(255, 255, 255, .6)); }
+
+/* periodic table */
+.ptable rect { fill: #1d1a24; stroke: #3a3545; stroke-width: 1.2; transition: fill .3s; }
+.ptable text { font-family: var(--display); font-weight: 800; fill: #8b8396; }
+.ptable .on rect { stroke-width: 1.6; } .ptable .on text, .ptable .one text { fill: #0c0b0f; }
+.ptable .r rect { fill: #ff4f5e; } .ptable .o rect { fill: #ff8a3d; } .ptable .y rect { fill: #ffcc33; } .ptable .g rect { fill: #4ee39b; } .ptable .b rect { fill: #5aa9ff; } .ptable .v rect { fill: #b18cff; }
+.ptable .one rect { stroke: #fff; stroke-width: 2.6; }
+.ptable.mendeleev .pt-cell[data-z="31"] text, .ptable.mendeleev .pt-cell[data-z="32"] text { fill: #ffcc33; }
+.ptable.mendeleev .pt-cell[data-z="31"] rect, .ptable.mendeleev .pt-cell[data-z="32"] rect { stroke: #ffcc33; stroke-dasharray: 3 3; fill: none; }
+
+/* energy levels, orbitals */
+.lvl { stroke: #8fd3ff; stroke-width: 3; stroke-linecap: round; }
+.lvl-t { font: 700 13px var(--mono); fill: #c9c1b3; }
+.orb { fill: #1d1a24; stroke: #8fd3ff; stroke-width: 2; }
+.orb-t { font: 800 17px var(--display); fill: #f3efe6; }
+.spin { fill: none; stroke: #ffcc33; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* molecules */
+.o-atom { fill: #ff4f5e; stroke: #0c0b0f; stroke-width: 2.6; } .h-atom { fill: #f3efe6; stroke: #0c0b0f; stroke-width: 2.6; }
+.mol-t { font: 800 22px var(--display); fill: #fff; } .mol-t.sm { font-size: 16px; fill: #17131f; }
+
+/* the people's extras */
+.person .labcoat { fill: #eeeae2; }
+.person .gog { fill: rgba(143, 211, 255, .35); stroke-width: 2.4; }
+.person .gog-band { fill: none; stroke: #2c2733; stroke-width: 4; }
+.person .gog-mid { fill: none; stroke-width: 1.6; }

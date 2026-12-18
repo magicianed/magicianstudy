@@ -1,0 +1,201 @@
+/* Take One — the cartoon stage. Flat colour, a thick warm-black ink line, soft shadows. */
+svg.stage { --ol: #17131f; display: block; width: 100%; height: auto; font-family: var(--body); }
+svg.stage text { paint-order: stroke; }
+.L-chars .person .in, .L-front .person .in { transform-origin: 0 0; }
+
+/* ── people ── */
+.person path, .person rect, .person circle, .person ellipse { stroke: var(--ol); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.person .shadow { fill: rgba(0, 0, 0, .28); stroke: none; }
+.person .shoe { fill: #2a2430; }
+.person .arm-o { fill: none; stroke: var(--ol); stroke-width: 15; }
+.person .arm { fill: none; stroke-width: 10; }
+.person .eye { fill: var(--ol); stroke: none; }
+.person .glint { fill: #fff; stroke: none; }
+.person .brow { fill: none; stroke-width: 3.2; }
+.person .cheek { fill: rgba(255, 110, 120, .28); stroke: none; }
+.person .ml { fill: none; stroke-width: 3; }
+.person .mo { fill: #6b2130; }
+.person .hairline { fill: none; stroke-width: 2; opacity: .5; }
+.person .tie { fill: #ff4f5e; }
+.person .collar { fill: none; stroke: #f3efe6; stroke-width: 3; }
+.person .apron { fill: #f3efe6; }
+.person .cord { fill: none; stroke: #5aa9ff; stroke-width: 2.4; }
+.person .badge-card { fill: #f3efe6; stroke-width: 1.8; }
+.person .press-t { font: 700 6px var(--mono); fill: var(--ol); stroke: none; }
+.person .star-badge { fill: #ffcc33; stroke-width: 1.6; }
+.person .specs circle, .person .specs path { fill: rgba(255, 255, 255, .12); stroke-width: 2.4; }
+.person .shades path { fill: #15121b; }
+.person .shades .bridge { fill: none; }
+.person .cap { fill: #3ad6c4; }
+.person .beret { fill: #ff4f5e; }
+.person .ink-line { fill: none; stroke-width: 3; }
+.person .hs { fill: none; stroke-width: 3.5; stroke: #2a2430; }
+.person .hs-cup { fill: #2a2430; }
+.person .crown { fill: #ffcc33; }
+.person .sweat { fill: #7fd3ff; stroke-width: 1.6; }
+.person .stache { stroke-width: 1.6; }
+.person .eyes { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+.person .bod { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translateY(-1.2px); } }
+.person .mouth.talk { animation: talk .22s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes talk { 50% { transform: scaleY(.35) scaleX(1.1); } }
+.person:nth-child(2n) .bod { animation-delay: -1.3s; } .person:nth-child(3n) .eyes { animation-delay: -2.1s; }
+.nametag rect { fill: rgba(12, 11, 15, .82); stroke: rgba(255, 255, 255, .18); stroke-width: 1; }
+.nametag text { font: 700 12.5px var(--body); fill: #f3efe6; stroke: none; }
+.it.dimmed { opacity: .22; transition: opacity .4s; }
+.it.lit { filter: drop-shadow(0 0 10px rgba(255, 204, 51, .75)); }
+
+/* ── props ── */
+.prop path, .prop rect, .prop circle, .prop ellipse, .held path, .held rect, .held circle, .held ellipse { stroke: var(--ol); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.f-ink { fill: #2c2733; } .f-metal { fill: #8a8796; } .f-glass { fill: #8fd3ff; } .f-white { fill: #f4efe6; } .f-paper { fill: #fbf6ea; }
+.f-red { fill: #ff4f5e; } .f-green { fill: #4ee39b; } .f-blue { fill: #5aa9ff; } .f-yellow { fill: #ffcc33; } .f-yellow2 { fill: #ffdf7a; } .f-gold { fill: #f2b632; }
+.f-wood { fill: #b07a45; } .f-cash { fill: #8fd694; } .f-cash2 { fill: #c8f0c9; } .f-sky { fill: #8fd3ff; } .f-hill { fill: #4ee39b; } .f-sun { fill: #ffd34d; }
+.f-bulb { fill: #fff3c4; } .f-soft { fill: #fffbea; } .f-screen { fill: #1f3c5c; } .f-sand { fill: #c9a56b; } .f-spill { fill: #7a4a24; opacity: .9; }
+.f-leaf { fill: #3fbf7f; } .f-wall { fill: #f1d9b5; } .f-wall2 { fill: #d9c7ae; } .f-awning { fill: #ff4f5e; } .f-desk { fill: #2f4a7a; } .f-chroma { fill: #2fd34f; }
+.f-sea { fill: #5aa9ff; } .f-land { fill: #4ee39b; }
+.leg { fill: none; stroke: #4a4655 !important; stroke-width: 5 !important; }
+.leg.thin { stroke-width: 3.5 !important; }
+.leg.wood { stroke: #b07a45 !important; }
+.ink-line { fill: none; stroke-width: 3; }
+.ink-line.thick { stroke-width: 4.5; }
+.grill { fill: none; stroke-width: 1.4 !important; opacity: .7; }
+.wire, .cable { fill: none; stroke: #2c2733 !important; stroke-width: 4 !important; }
+.rule { fill: none; stroke: #b9b0a0 !important; stroke-width: 2.4 !important; }
+.sig { fill: none; stroke: #2f5bd0 !important; stroke-width: 2.2 !important; }
+.p-title { font: 800 9.5px var(--display); fill: #17131f; letter-spacing: .04em; }
+.cash-t { font: 800 15px var(--display); fill: #1d5a26; }
+.stripe { fill: none; stroke: #17131f !important; stroke-width: 6 !important; stroke-linecap: butt !important; }
+.stripe2 { fill: none; stroke: #f4efe6 !important; stroke-width: 4 !important; }
+.chalk { fill: none; stroke: rgba(255, 255, 255, .5) !important; stroke-width: 1.6 !important; }
+.prompt { fill: none; stroke: #fff !important; stroke-width: 2 !important; opacity: .8; }
+.sw { stroke-width: 1.4 !important; }
+.steam { fill: none; stroke: rgba(255, 255, 255, .55) !important; stroke-width: 2.4 !important; animation: steam 2s ease-in-out infinite; }
+@keyframes steam { 50% { transform: translateY(-3px); opacity: .4; } }
+.mark { fill: none; stroke: #fff !important; stroke-width: 5 !important; }
+.big-glyph { font: 800 30px var(--display); fill: #fff; stroke: none !important; }
+.big-glyph.dark { fill: #17131f; }
+.rays { fill: none; stroke: #ffcc33 !important; stroke-width: 3.5 !important; }
+.wave { fill: none; stroke: #4ee39b !important; stroke-width: 3 !important; }
+.roofline { fill: #c4523f; }
+.awn { fill: none; stroke: #f4efe6 !important; stroke-width: 3 !important; }
+.sign-t { font: 800 13px var(--display); fill: #f4efe6; stroke: none !important; }
+.sign-t.dark { fill: #17131f; }
+.desk-t { font: 800 22px var(--display); fill: #fff; letter-spacing: .08em; stroke: none !important; }
+.cc-t { font: 800 14px var(--display); fill: #17131f; stroke: none !important; }
+.fuzz { fill: #9b8f80; stroke-dasharray: 2 3; stroke-width: 3 !important; }
+.shine { fill: rgba(255, 255, 255, .35); stroke: none !important; }
+.rec { animation: rec 1.6s steps(2) infinite; }
+.waves path { fill: none; stroke: #ff8a3d !important; stroke-width: 3 !important; animation: waves 1.8s ease-out infinite; }
+.waves path:last-child { animation-delay: .4s; }
+@keyframes waves { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+.sunr { animation: spinR 12s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes spinR { to { transform: rotate(360deg); } }
+.emote-t { font: 800 34px var(--display); stroke: var(--ol); stroke-width: 4px; paint-order: stroke; }
+.emote-t.r { fill: #ff4f5e; } .emote-t.y { fill: #ffcc33; } .emote-t.b { fill: #5aa9ff; font-size: 24px; }
+.anger { fill: none; stroke: #ff4f5e !important; stroke-width: 4 !important; }
+.sweat { fill: #7fd3ff; }
+.emote .in { animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+
+/* ── lights ── */
+.beam path { fill: url(#g-beam); stroke: none; mix-blend-mode: screen; }
+.beam.cool path { fill: #bfe0ff; opacity: .35; }
+.beam.soft path { opacity: .6; }
+.lamp-st path, .lamp-st rect, .lamp-st ellipse { stroke: var(--ol); stroke-width: 2.4; }
+
+/* ── sets ── */
+.floorline { stroke: rgba(255, 255, 255, .08); stroke-width: 2; }
+.panelw { fill: rgba(255, 255, 255, .03); stroke: rgba(255, 255, 255, .05); }
+.truss { fill: #1a1822; }
+.floor-studio { fill: #24202d; }
+.bldg { fill: #a9b8d6; } .win { fill: #e9f2ff; opacity: .8; }
+.sidewalk { fill: #c9c4bb; } .road { fill: #3d3a44; } .lane { stroke: #f4efe6; stroke-width: 3; stroke-dasharray: 22 18; }
+.hill { fill: #57c784; } .hill2 { fill: #8fd6a3; } .grass { fill: #48b574; }
+.wood-wall { fill: #5a3a24; } .wood-panel { fill: #6b452b; stroke: #4a2f1c; stroke-width: 2; }
+.seal { fill: #f2b632; stroke: #8a5a12; stroke-width: 3; } .seal-l { stroke: #8a5a12; stroke-width: 3; }
+.bench-f { fill: #7b4f30; stroke: #4a2f1c; stroke-width: 3; } .rail { fill: #8a5a35; }
+.floor-wood { fill: #6e4a33; }
+.vidwall { fill: #1c5fa8; opacity: .55; } .vidwall.b { fill: #6b3fd1; opacity: .35; }
+.wall-office { fill: #e9dfcf; } .window { fill: #a8dcff; stroke: #f4efe6; stroke-width: 6; } .mullion { stroke: #f4efe6; stroke-width: 5; }
+.wall-home { fill: #d9c6e8; } .wp { stroke: rgba(255, 255, 255, .25); stroke-width: 6; } .frame-pic { fill: #ffcc33; stroke: #6b452b; stroke-width: 6; }
+.wall-store { fill: #f1ece2; } .shelf { fill: #9a8f80; } .prod.p0 { fill: #ff4f5e; } .prod.p1 { fill: #5aa9ff; } .prod.p2 { fill: #ffcc33; } .prod.p3 { fill: #4ee39b; } .prod.p4 { fill: #b18cff; }
+.floor-tile { fill: #cfc7b8; }
+.starpt { fill: #fff; opacity: .7; } .moon { fill: #fff3c4; } .bldg-n { fill: #1b1838; } .win-n { fill: #ffcc33; opacity: .7; }
+.flat { stroke: none !important; } .cove { fill: none; stroke: rgba(0, 0, 0, .15); stroke-width: 3; }
+.tl { fill: #5aa9ff; } .tl1 { fill: #4ee39b; } .tl2 { fill: #ff8a3d; }
+.stands { fill: #6d7388; } .stands.s1 { fill: #7b8197; } .stands.s2 { fill: #6d7388; } .stands.s3 { fill: #7b8197; }
+.fan.f0 { fill: #ff4f5e; } .fan.f1 { fill: #5aa9ff; } .fan.f2 { fill: #ffcc33; } .fan.f3 { fill: #f4efe6; }
+.field { fill: #3fae63; } .field2 { fill: #36985a; }
+.wall-school { fill: #e4ecd9; } .board { fill: #2f5a46; stroke: #b07a45; stroke-width: 8; }
+.fold { fill: none; stroke: rgba(0, 0, 0, .25); stroke-width: 10; }
+.wall-hosp { fill: #dff1ef; }
+
+/* ── speech ── */
+.bubble rect, .bubble .tail, .bubble circle { fill: #fffdf7; stroke: var(--ol); stroke-width: 2.6; }
+.bubble .seam { stroke: #fffdf7; stroke-width: 4; }
+.bubble text { font: 700 15px var(--body); fill: #17131f; stroke: none; }
+.bubble.think rect { fill: #f1eefc; }
+.bubble.r rect, .bubble.r .tail { fill: #ffe1e4; } .bubble.r .seam { stroke: #ffe1e4; }
+.bubble.y rect, .bubble.y .tail { fill: #fff2c2; } .bubble.y .seam { stroke: #fff2c2; }
+.bubble.g rect, .bubble.g .tail { fill: #d9fbe9; } .bubble.g .seam { stroke: #d9fbe9; }
+.bubble.b rect, .bubble.b .tail { fill: #dceeff; } .bubble.b .seam { stroke: #dceeff; }
+
+/* ── words, chips, panels, stamps, arrows ── */
+.st-text { font: 800 18px var(--display); fill: #f3efe6; stroke: #0c0b0f; stroke-width: 4px; paint-order: stroke; }
+.st-text.big { font-size: 28px; } .st-text.huge { font-size: 44px; } .st-text.small { font-size: 14px; font-weight: 700; }
+.st-text.mono { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+.st-text.r { fill: #ff4f5e; } .st-text.y { fill: #ffcc33; } .st-text.g { fill: #4ee39b; } .st-text.b { fill: #5aa9ff; } .st-text.v { fill: #b18cff; } .st-text.o { fill: #ff8a3d; } .st-text.dark { fill: #17131f; stroke: #fffdf7; }
+.chip rect { stroke-width: 2.4; stroke: var(--ol); }
+.chip text { font: 800 14px var(--display); stroke: none; }
+.chip.r rect { fill: #ff4f5e; } .chip.r text { fill: #fff; }
+.chip.y rect { fill: #ffcc33; } .chip.y text { fill: #1d1500; }
+.chip.g rect { fill: #4ee39b; } .chip.g text { fill: #06261a; }
+.chip.b rect { fill: #5aa9ff; } .chip.b text { fill: #061a33; }
+.chip.v rect { fill: #b18cff; } .chip.v text { fill: #1a0f38; }
+.chip.o rect { fill: #ff8a3d; } .chip.o text { fill: #2b1300; }
+.chip.w rect { fill: #fffdf7; } .chip.w text { fill: #17131f; }
+.chip.ghost rect { fill: rgba(0, 0, 0, .3); stroke: rgba(255, 255, 255, .4); stroke-dasharray: 5 4; } .chip.ghost text { fill: #c9c1b3; }
+.panel .pbg { fill: #fffdf7; stroke: var(--ol); stroke-width: 2.6; }
+.panel .phead { fill: #2c2733; stroke: none; }
+.panel .ptitle { font: 800 14px var(--display); fill: #f3efe6; letter-spacing: .04em; }
+.panel .pline { font: 700 14px var(--body); fill: #17131f; }
+.panel.r .phead { fill: #ff4f5e; } .panel.y .phead { fill: #d9a20f; } .panel.g .phead { fill: #1f9e63; } .panel.b .phead { fill: #2f6fc0; } .panel.v .phead { fill: #6b4fc0; }
+.panel.dark .pbg { fill: #1d1a24; stroke: #3a3545; } .panel.dark .pline { fill: #f3efe6; }
+.stampmark .st-out { fill: none; stroke-width: 4; }
+.stampmark .st-in { fill: none; stroke-width: 2; }
+.stampmark text { font: 800 26px var(--display); letter-spacing: .06em; stroke: none; }
+.stampmark.r .st-out, .stampmark.r .st-in { stroke: #ff4f5e; } .stampmark.r text { fill: #ff4f5e; } .stampmark.r rect.st-out { fill: rgba(255, 79, 94, .12); }
+.stampmark.g .st-out, .stampmark.g .st-in { stroke: #4ee39b; } .stampmark.g text { fill: #4ee39b; } .stampmark.g rect.st-out { fill: rgba(78, 227, 155, .12); }
+.stampmark.y .st-out, .stampmark.y .st-in { stroke: #ffcc33; } .stampmark.y text { fill: #ffcc33; } .stampmark.y rect.st-out { fill: rgba(255, 204, 51, .12); }
+.stampmark.b .st-out, .stampmark.b .st-in { stroke: #5aa9ff; } .stampmark.b text { fill: #5aa9ff; } .stampmark.b rect.st-out { fill: rgba(90, 169, 255, .12); }
+.stampmark .in { filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.arrow path { fill: none; stroke-width: 4.5; stroke-linecap: round; }
+.arrow.y path { stroke: #ffcc33; } .arrow.r path { stroke: #ff4f5e; } .arrow.g path { stroke: #4ee39b; } .arrow.b path { stroke: #5aa9ff; } .arrow.w path { stroke: #fffdf7; }
+.ring circle { fill: none; stroke-width: 4; stroke-dasharray: 10 7; animation: ringSpin 6s linear infinite, ringPulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ring.y circle { stroke: #ffcc33; } .ring.r circle { stroke: #ff4f5e; } .ring.g circle { stroke: #4ee39b; } .ring.b circle { stroke: #5aa9ff; }
+@keyframes ringSpin { to { stroke-dashoffset: -100; } }
+@keyframes ringPulse { 50% { transform: scale(1.08); } }
+.meterbar .m-bg { fill: #121016; stroke: #3a3545; stroke-width: 2; }
+.meterbar .m-fill.grn { fill: #4ee39b; } .meterbar .m-fill.yel { fill: #ffcc33; } .meterbar .m-fill.red { fill: #ff4f5e; }
+.meterbar .m-mark { stroke: rgba(255, 255, 255, .35); stroke-width: 2; stroke-dasharray: 3 3; }
+
+/* ── camera overlays ── */
+.viewfinder .vf { fill: none; stroke: #fff; stroke-width: 3.5; opacity: .9; }
+.viewfinder .recdot { fill: #ff4f5e; animation: rec 1.6s steps(2) infinite; }
+.viewfinder .vf-t { font: 700 14px var(--mono); fill: #fff; stroke: rgba(0, 0, 0, .6); stroke-width: 3px; paint-order: stroke; }
+.viewfinder .thirds { stroke: rgba(255, 255, 255, .7); stroke-width: 1.6; stroke-dasharray: 6 5; }
+.viewfinder .safe { fill: none; stroke: #ffcc33; stroke-width: 2; stroke-dasharray: 8 5; }
+.viewfinder .safe-t { font: 700 11px var(--mono); fill: #ffcc33; }
+.flash.white { fill: #fff; } .flash.black { fill: #000; }
+.tint { mix-blend-mode: multiply; pointer-events: none; }
+.tint.orange { fill: #ff9a3d; opacity: .55; } .tint.blue { fill: #4d8dff; opacity: .5; } .tint.green { fill: #4ee39b; opacity: .4; } .tint.dark { fill: #000; opacity: .55; mix-blend-mode: normal; } .tint.warm { fill: #ffb366; opacity: .35; } .tint.cool { fill: #7fb0ff; opacity: .35; }
+.bars rect { fill: #000; }
+.capbar rect { fill: rgba(0, 0, 0, .78); }
+.capbar text { font: 700 16px var(--body); fill: #fff; }
+.titlecard .tc-bg { fill: #16141b; stroke: #f3efe6; stroke-width: 3; }
+.titlecard .tc-stripe { fill: url(#g-slate); }
+.titlecard .tc-main { font: 800 34px var(--display); fill: #f3efe6; letter-spacing: -.01em; }
+.titlecard .tc-sub { font: 700 16px var(--body); fill: #c9c1b3; }
+.titlecard.y .tc-stripe { fill: #ffcc33; } .titlecard.r .tc-stripe { fill: #ff4f5e; } .titlecard.g .tc-stripe { fill: #4ee39b; } .titlecard.b .tc-stripe { fill: #5aa9ff; }
+.cam { transition: none; }

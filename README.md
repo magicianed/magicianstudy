@@ -1,6 +1,6 @@
 # magicianstudy
 
-Five browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
+Six browser study games, hosted with GitHub Pages. No build step, no dependencies, no server: plain HTML, CSS and JavaScript.
 
 **Live site:** https://magicianed.github.io/magicianstudy/
 
@@ -11,6 +11,7 @@ Five browser study games, hosted with GitHub Pages. No build step, no dependenci
 | **Handshake** | Cybersecurity, Unit 4: Layer 4 protocols + DNS | [`/network/`](network/) |
 | **Fahrenheit 451** | English, Part Three (pages 124–152) | [`/english/`](english/) |
 | **Cyber Party** | Cybersecurity, networking review (multiplayer) | [`/cyber-party/`](cyber-party/) |
+| **Catalyst** | Chemistry, Semester 1 midterm | [`/midterm/`](midterm/) |
 
 ## Algebraic
 
@@ -98,6 +99,15 @@ Then the **final exam**: 22 mixed questions and the TCP vs UDP short answer (bui
 
 A quiz for Part Three, pages 124–152. *Quick quiz* runs the 8 essential questions, then shows a review of every miss with a button to retry only those. *Endless practice* draws from all 14 topics, words each question differently, shuffles the answers and brings back the topics you miss more often. Every answer explains why. *Read the scene* (or R) opens the scene as a book-style page with the sentence holding the answer highlighted, plus the page to check in your own copy. The scenes are retold in plain words, not copied from the book. Keys: A–D or 1–4 to answer, Enter to continue, Esc for the menu.
 
+## Catalyst
+
+The Chemistry Semester 1 midterm, built from the class Blooket (83 questions, the closest thing to the real test), the semester study guide and a friend's notes on what the final asked. Two parts on the menu:
+
+- **Learn**: six cartoon walk-throughs (lab safety, matter and changes, atoms and ions, electrons and the periodic table, bonds and formulas, nuclear). One short line per step while the scene animates: atoms lose and gain electrons, alpha/beta/gamma hit paper, foil and lead, ions criss-cross into formulas. Each scene ends with a quick check.
+- **Study**: solo, question on top and 4 colored answers on the bottom. A wrong answer means a 3-second wait before you can go on, and the question comes back a few later. It cycles through the questions forever. Questions with a short answer are typed like the real test, with a hint button that turns them into 4 choices. Typing is forgiving about small spelling slips but never accepts a wrong choice.
+
+Real test questions are selected by default; *Friend's tips* (charges, alpha/beta/gamma, 2n², the 5 formulas, physical vs chemical) and *Still missed* are optional sets, filterable by unit. **End** (top left) shows what you missed (open) and what you got right (folded), each with *Play just these*, plus Play again and Close. Keys: 1–4 to answer, Enter to continue, Esc to end.
+
 ## Running locally
 
 Clone the repo and open `index.html` in any browser. That's it.
@@ -113,7 +123,7 @@ open index.html
 - Progress is stored in the browser's `localStorage`, so it's per-device and per-browser. Clearing site data resets it.
 - `.nojekyll` is present so GitHub Pages serves the files exactly as they are.
 - Fonts load from Google Fonts and Periodic Study streams the song from YouTube; everything else ships in the repo.
-- Handshake's files use `?v=N` stamps; bump them when you change a file so browsers skip the cached copy.
+- Handshake's and Catalyst's files use `?v=N` stamps; bump them when you change a file so browsers skip the cached copy.
 
 ## Cyber Party
 
