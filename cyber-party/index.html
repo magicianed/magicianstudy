@@ -6,7 +6,7 @@
 <title>Cyber Party · Multiplayer Networking Quiz</title>
 <meta name="description" content="Answer networking questions and pass the cannon before it blasts your skeleton. Play with friends by code or jump into quick play.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23145482'/><circle cx='8' cy='7' r='5' fill='%23f6f1e1'/><rect x='5' y='6' width='2' height='2' fill='%231a1626'/><rect x='9' y='6' width='2' height='2' fill='%231a1626'/><rect x='6' y='11' width='4' height='3' fill='%23f6f1e1'/></svg>">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -26,8 +26,9 @@
       <button id="btnQuick" class="btn big yellow">QUICK PLAY</button>
       <div class="row">
         <button id="btnHost" class="btn cyan">HOST A PARTY</button>
-        <button id="btnPractice" class="btn pink">PRACTICE VS BOTS</button>
+        <button id="btnPractice" class="btn pink">SOLO / BOTS</button>
       </div>
+      <button id="btnQuiz" class="btn green qz-home" title="Just the 30 real test questions, four answer tiles, no cannon">QUIZ · REAL TEST</button>
       <div class="row join">
         <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
         <button id="btnJoin" class="btn green">JOIN</button>
@@ -66,6 +67,7 @@
       </div>
       <div class="lobby-bottom">
         <div class="set units"><span class="lbl">UNITS</span><div class="seg wrap" id="setUnits"></div></div>
+        <button id="btnBotOff" class="btn small">− BOT</button>
         <button id="btnBot" class="btn small pink">+ BOT</button>
         <button id="btnStart" class="btn yellow">START</button>
       </div>
@@ -86,10 +88,43 @@
     <div id="waitBar"></div>
   </section>
 
+  <!-- QUIZ MODE (solo, no cannon) -->
+  <section id="quiz" class="screen">
+    <button id="qzEnd" class="btn small pink qz-endbtn">END</button>
+    <div class="qz-stats"><span id="qzProg"></span> · <span id="qzScore"></span> <span id="qzStreak"></span></div>
+    <div class="panel qz-q"><div id="qzTopic"></div><div id="qzText"></div></div>
+    <div id="qzGrid"></div>
+    <div id="qzPenalty" class="panel">
+      <div class="qz-pen-head">✗ NOT QUITE</div>
+      <div class="qz-pen-ans">The answer: <b id="qzPenAns"></b></div>
+      <div class="qz-pen-count">Next question in <span id="qzCount">3</span>…</div>
+    </div>
+  </section>
+
+  <!-- QUIZ RESULTS -->
+  <section id="quizEnd" class="screen">
+    <div class="panel qz-end-card">
+      <h2>QUIZ RESULTS</h2>
+      <div id="qzSummary"></div>
+      <div id="qzWrong" class="qz-sec bad">
+        <div class="qz-sec-head"><span class="caret">▾</span> <span class="qz-sec-title"></span><button class="btn small qz-only">▶ PLAY JUST THESE</button></div>
+        <ol class="qz-list"></ol>
+      </div>
+      <div id="qzRight" class="qz-sec good collapsed">
+        <div class="qz-sec-head"><span class="caret">▾</span> <span class="qz-sec-title"></span><button class="btn small qz-only">▶ PLAY JUST THESE</button></div>
+        <ol class="qz-list"></ol>
+      </div>
+      <div class="row">
+        <button id="qzAgain" class="btn yellow">PLAY AGAIN</button>
+        <button id="qzClose" class="btn">CLOSE</button>
+      </div>
+    </div>
+  </section>
+
   <!-- GAME OVER -->
   <section id="over" class="screen">
     <div class="panel over-card">
-      <div class="lbl">LAST SKELETON STANDING</div>
+      <div class="lbl" id="overLbl">LAST SKELETON STANDING</div>
       <div id="winnerName"></div>
       <div id="scoreList"></div>
       <div class="row">
@@ -110,6 +145,9 @@
         <li><b>Name-one</b> prompts have lots of right answers. The topic stays until every answer is found, and no repeats. Everyone lost? Everyone taps <b>💡 HINT?</b> to vote; once every player has voted (bots go along with you), the missing answers show as first letters and blanks.</li>
         <li><b>★ Real test</b> questions are the 30 questions from the actual Cyber 2 test, with its answer choices. Pick <b>REAL TEST</b> in the lobby to drill only those. Type the answer in your own words, or tap <b>💡 HINT</b> to see the choices and type its letter (A, B, C or D). You get two guesses: a second wrong one fires the cannon at you.</li>
         <li><b>Everybody answers MCQ</b> (on by default, in the lobby): every skeleton has to answer each test question before it changes. Until you've answered, you only see dots and ✓ or ✗ over the others; once you're done, you see what everyone types and answers.</li>
+        <li><b>Cannon fuse OFF</b> (only for REAL TEST or ALL MCQ): the cannon never fires on time, only when someone misses a question twice.</li>
+        <li>No one to play with? Hit <b>SOLO / BOTS</b> and start solo: the questions keep coming until your hearts run out. Add bots if you want opponents.</li>
+        <li><b>QUIZ</b> on the main menu is the 30 real test questions with four coloured answers and no cannon. A wrong pick shows the answer and makes you wait 3 seconds. <b>END</b> shows what you missed and what you got right, and you can replay just those.</li>
         <li>Get blasted and you lose a heart, and the cannon moves on to the next skeleton. Every 6 right answers wins a heart back.</li>
         <li>The real test ends with a written response on static vs. dynamic routing. Open <b>written response prep</b> (home screen) or <b>📝 WRITTEN</b> (lobby) for what to write; the "Written Response" topic drills the facts.</li>
         <li>Last skeleton standing wins.</li>
@@ -153,11 +191,12 @@
 </div>
 
 <script src="vendor/peerjs.min.js"></script>
-<script src="js/questions.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/art.js?v=7"></script>
-<script src="js/net.js?v=7"></script>
-<script src="js/game.js?v=7"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/questions.js?v=8"></script>
+<script src="js/audio.js?v=8"></script>
+<script src="js/art.js?v=8"></script>
+<script src="js/net.js?v=8"></script>
+<script src="js/game.js?v=8"></script>
+<script src="js/quiz.js?v=8"></script>
+<script src="js/main.js?v=8"></script>
 </body>
 </html>

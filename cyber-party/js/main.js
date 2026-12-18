@@ -73,7 +73,6 @@
     });
     sess = { role: 'host', game, peer, conns, myId };
     game.addPlayer({ id: myId, name: me.name || 'Skeleton', color: me.color });
-    if (practice) { game.addBot(); game.addBot(); }
     if (peer) {
       peer.on('connection', (conn) => {
         conn.on('data', (msg) => {
@@ -191,6 +190,8 @@
   };
   $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnJoin').click(); });
   $('btnPractice').onclick = () => begin(async () => { startHosting({ peer: null, practice: true }); return null; });
+  window.CP_Quiz.init({ show, SFX, onClose: () => { show('home'); Scene.setMode('menu'); } });
+  $('btnQuiz').onclick = () => { SFX.unlock(); SFX.click(); homeErr.textContent = ''; Scene.setMode('menu'); window.CP_Quiz.start(); };
   $('btnHow').onclick = () => { SFX.click(); $('howto').classList.add('on'); };
   $('btnHowClose').onclick = () => { SFX.click(); $('howto').classList.remove('on'); };
   $('btnStudy').onclick = $('btnStudyLobby').onclick = () => { SFX.click(); $('study').classList.add('on'); $('study').querySelector('.study-card').scrollTop = 0; };
@@ -200,6 +201,7 @@
   $('btnStart').onclick = () => { SFX.click(); send({ t: 'start' }); };
   $('btnAgain').onclick = () => { SFX.click(); send({ t: 'again' }); };
   $('btnBot').onclick = () => { SFX.click(); send({ t: 'addBot' }); };
+  $('btnBotOff').onclick = () => { SFX.click(); send({ t: 'removeBot' }); };
   $('btnCopy').onclick = async () => {
     if (!state || !state.code) return;
     const url = location.origin + location.pathname + '?join=' + state.code;
@@ -363,13 +365,14 @@
 
   function renderLobby(s, amHost) {
     $('roomKind').textContent = s.quick ? 'QUICK PLAY' : s.practice ? 'PRACTICE' : 'PARTY CODE';
-    $('roomCode').textContent = s.quick ? 'PUBLIC' : s.practice ? 'VS BOTS' : s.code;
+    const bots = s.players.filter((p) => p.isBot).length;
+    $('roomCode').textContent = s.quick ? 'PUBLIC' : s.practice ? (bots ? 'VS BOTS' : 'SOLO') : s.code;
     $('btnCopy').style.display = s.code ? '' : 'none';
     const n = s.players.length;
     let status;
     if (s.quick) status = s.phase === 'countdown' ? `Game starts in ${s.countdown}… (${n}/8 skeletons)` : 'Waiting for one more skeleton to join… Share the site with a friend and have them hit Quick Play.';
-    else if (s.practice) status = 'Add or remove bots, pick your questions, then start.';
-    else status = `${n}/8 skeletons in the party · ` + (amHost ? (n < 2 ? 'send your friend the code or invite link' : 'start when everyone is here') : 'waiting for the host to start');
+    else if (s.practice) status = bots ? 'Pick your questions, then start. Last skeleton standing wins.' : 'Play solo (the questions just keep coming until your hearts run out), or add bots to play against.';
+    else status = `${n}/8 skeletons in the party · ` + (amHost ? (n < 2 ? 'send your friend the code or invite link, or start solo' : 'start when everyone is here') : 'waiting for the host to start');
     $('lobbyStatus').textContent = status;
 
     const locked = !amHost || s.quick;
@@ -377,8 +380,12 @@
     const st = s.settings;
     const set = (patch) => send({ t: 'settings', settings: Object.assign({}, st, patch) });
     seg($('setLives'), [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], st.lives, (v) => set({ lives: v }), locked);
-    seg($('setFuse'), [['short', 'SHORT'], ['normal', 'NORMAL'], ['long', 'LONG']], st.fuse, (v) => set({ fuse: v }), locked);
-    seg($('setMode'), [['mixed', 'MIXED'], ['real', 'REAL TEST'], ['test', 'ALL MCQ'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v }), locked);
+    // The fuse can only be switched off for multiple-choice-only question pools.
+    const mcqOnly = st.mode === 'real' || st.mode === 'test';
+    const fuses = [['short', 'SHORT'], ['normal', 'NORMAL'], ['long', 'LONG']].concat(mcqOnly ? [['off', 'OFF']] : []);
+    seg($('setFuse'), fuses, st.fuse, (v) => set({ fuse: v }), locked);
+    $('setFuse').title = mcqOnly ? 'OFF: the cannon never fires on time, only after two wrong guesses on a question' : 'How long the cannon takes to fire';
+    seg($('setMode'), [['mixed', 'MIXED'], ['real', 'REAL TEST'], ['test', 'ALL MCQ'], ['list', 'NAME-ONE']], st.mode, (v) => set({ mode: v, fuse: v === 'real' || v === 'test' ? st.fuse : (st.fuse === 'off' ? 'normal' : st.fuse) }), locked);
     seg($('setEveryone'), [[true, 'ON'], [false, 'OFF']], st.everyoneMcq !== false, (v) => set({ everyoneMcq: v }), locked);
     seg($('setUnits'), UNITS.map((u) => [u.id, u.short]), st.units, (v) => {
       const has = st.units.includes(v);
@@ -388,8 +395,10 @@
 
     $('btnBot').style.display = amHost && !s.quick ? '' : 'none';
     $('btnBot').disabled = n >= 8;
+    $('btnBotOff').style.display = amHost && !s.quick && bots ? '' : 'none';
     $('btnStart').style.display = amHost && !s.quick ? '' : 'none';
-    $('btnStart').disabled = !(n >= 2 || (s.practice && n >= 1));
+    $('btnStart').disabled = n < 1;
+    $('btnStart').textContent = n === 1 ? 'START SOLO' : 'START';
   }
 
   let choiceKey = '';
@@ -456,6 +465,15 @@
 
   function renderOver(s, amHost, prev) {
     const w = s.players.find((p) => p.id === s.winner);
+    $('overLbl').textContent = s.solo ? 'SOLO' : 'LAST SKELETON STANDING';
+    if (s.solo) {
+      const meP = s.players.find((p) => p.id === sess.myId) || s.players[0];
+      $('winnerName').textContent = 'GAME OVER';
+      $('scoreList').innerHTML = `You got <b>${meP ? meP.correct : 0}</b> right before the cannon got you.`;
+      $('btnAgain').style.display = amHost ? '' : 'none';
+      $('overNote').textContent = '';
+      return;
+    }
     $('winnerName').textContent = w ? (w.id === sess.myId ? 'YOU WIN!' : w.name.toUpperCase() + ' WINS!') : 'NOBODY WINS';
     const rows = s.players.slice().sort((a, b) => b.correct - a.correct).map((p) => `${esc(p.name)}: ${p.correct} right`);
     $('scoreList').innerHTML = rows.join(' · ');

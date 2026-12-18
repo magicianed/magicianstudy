@@ -36,7 +36,9 @@
       this.phase = 'lobby';
       // everyoneMcq: on test questions every skeleton has to answer before the
       // question changes, and what people type stays hidden.
-      this.settings = { lives: 2, fuse: 'normal', units: UNITS.map((u) => u.id), mode: 'mixed', everyoneMcq: true };
+      // fuse 'off' (only for multiple-choice-only pools): the cannon never fires
+      // on time, only when someone misses a test question twice.
+      this.settings = { lives: 2, fuse: 'normal', units: UNITS.map((u) => u.id), mode: 'real', everyoneMcq: true };
       this.typing = {};
       this.deck = []; this.deckPos = 0; this.item = null;
       this.turn = null; this.roundStart = 0; this.fuseMs = 0;
@@ -130,7 +132,10 @@
     }
 
     // ---------- flow ----------
-    canStart() { return this.players.length >= 2 || (this.practice && this.players.length >= 1); }
+    // Anyone can play alone (quick play still waits for a second player).
+    canStart() { return this.quick ? this.players.length >= 2 : this.players.length >= 1; }
+    mcqOnly() { return this.settings.mode === 'real' || this.settings.mode === 'test'; }
+    fuseOff() { return this.settings.fuse === 'off' && this.mcqOnly(); }
 
     start() {
       if (this.phase !== 'lobby' && this.phase !== 'countdown') return;
@@ -139,6 +144,8 @@
         p.hearts = this.settings.lives; p.maxHearts = this.settings.lives; p.alive = true; p.correct = 0; p.toward = 0;
       }
       this.winner = null; this.lastReveal = null; this.pendingNext = false;
+      // Solo: no one to beat, so the questions just keep coming until your hearts run out.
+      this.solo = this.players.length === 1;
       this.buildDeck();
       this.nextItem();
       this.phase = 'playing';
@@ -159,6 +166,11 @@
 
     charge() {
       if (this.phase !== 'playing') return 0;
+      if (this.fuseOff()) {
+        // No timer: the bubble shows how close the current skeleton is to a second miss.
+        const it = this.item, n = it && it.kind === 'mcq' ? (it.strikes[this.turn] || 0) : 0;
+        return n / MCQ_STRIKES * 0.8;
+      }
       const f = Math.min(1, (Date.now() - this.roundStart) / this.fuseMs);
       // Grows unevenly so you can't count exactly how long is left.
       return Math.min(1, Math.max(0, f * 0.92 + Math.sin(f * 17) * 0.03));
@@ -198,7 +210,8 @@
     }
     // What someone answered, as shown to finished players ("b" -> "B) UDP").
     shownAnswer(it, text, letter) {
-      return (letter >= 0 ? `${'ABCDEFGH'[letter]}) ${it.src.options[it.order[letter]]}` : text).slice(0, 40);
+      const t = letter >= 0 ? `${'ABCDEFGH'[letter]}) ${it.src.options[it.order[letter]]}` : text.slice(0, 40);
+      return t.length > 64 ? t.slice(0, 63) + '…' : t;
     }
 
     // Next living skeleton after `id` who still has to answer this question.
@@ -243,8 +256,9 @@
       if (msg.t === 'settings' && id === this.hostId && this.phase === 'lobby') {
         const s = msg.settings || {};
         if ([1, 2, 3, 4, 5].includes(s.lives)) this.settings.lives = s.lives;
-        if (FUSES[s.fuse]) this.settings.fuse = s.fuse;
         if (['mixed', 'test', 'real', 'list'].includes(s.mode)) this.settings.mode = s.mode;
+        if (FUSES[s.fuse] || (s.fuse === 'off' && this.mcqOnly())) this.settings.fuse = s.fuse;
+        if (this.settings.fuse === 'off' && !this.mcqOnly()) this.settings.fuse = 'normal';
         if (typeof s.everyoneMcq === 'boolean') this.settings.everyoneMcq = s.everyoneMcq;
         if (Array.isArray(s.units)) {
           const ok = s.units.filter((u) => UNITS.some((x) => x.id === u));
@@ -255,6 +269,11 @@
         return;
       }
       if (msg.t === 'addBot' && id === this.hostId && this.phase === 'lobby') { this.addBot(); return; }
+      if (msg.t === 'removeBot' && id === this.hostId && this.phase === 'lobby') {
+        const bot = this.players.slice().reverse().find((p) => p.isBot);
+        if (bot) this.removePlayer(bot.id);
+        return;
+      }
       if (msg.t === 'hintVote') { this.hintVote(p); return; }
       if (msg.t === 'kick' && id === this.hostId && this.phase === 'lobby' && msg.id !== id) {
         const k = this.get(msg.id);
@@ -393,7 +412,7 @@
     checkWin() {
       if (this.phase !== 'playing' && this.phase !== 'blast') return false;
       const al = this.alive();
-      if (al.length <= 1) {
+      if (this.solo ? al.length === 0 : al.length <= 1) {
         this.phase = 'over';
         this.winner = al[0] ? al[0].id : null;
         this.overAt = Date.now();
@@ -422,7 +441,7 @@
         if (this.phase === 'countdown' && now >= this.countdownEnd) this.start();
         if (this.phase === 'over' && now - this.overAt > 9000) this.toLobby();
       }
-      if (this.phase === 'playing' && now - this.roundStart >= this.fuseMs) this.blast();
+      if (this.phase === 'playing' && !this.fuseOff() && now - this.roundStart >= this.fuseMs) this.blast();
       if (this.phase === 'blast' && now >= this.nextRoundAt) {
         if (!this.checkWin()) {
           if (this.pendingNext) { this.pendingNext = false; this.nextItem(); }
@@ -467,7 +486,7 @@
         }
       }
       return {
-        phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId,
+        phase: this.phase, code: this.code, quick: this.quick, practice: this.practice, hostId: this.hostId, solo: !!this.solo, fuseOff: this.fuseOff(),
         settings: this.settings,
         players: this.players.map(({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected }) => ({ id, name, color, hearts, maxHearts, alive, isBot, correct, toward, connected })),
         turn: this.turn, charge: this.charge(), prompt, typing: this.maskedTyping(viewerId),

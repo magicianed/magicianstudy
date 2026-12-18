@@ -120,8 +120,9 @@ open index.html
 A multiplayer networking quiz party game. Skeletons stand on the sea floor around a cartoon cannon on a wooden turntable. The cannon spins to whoever's turn it is while the bubble in its back swells. Type a right answer before it fires, or get blasted into a pile of bones. Last skeleton standing wins.
 
 - **Quick Play** joins an open public room (or opens one); the game starts about 10 seconds after a second player arrives.
-- **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix, units and **Everybody answers MCQ** (on by default).
-- **Practice vs Bots** for solo play.
+- **Host a Party** gives a 4-letter code and an invite link for a friend. The host picks hearts, fuse length, question mix (**REAL TEST** by default), units and **Everybody answers MCQ** (on by default). For multiple-choice-only mixes the fuse can be turned **OFF**, so the cannon only fires after two misses.
+- **Solo / Bots**: play alone (questions keep coming until your hearts run out) or add bots.
+- **Quiz**: the 30 real test questions with four coloured answers and no cannon. A wrong pick shows the answer and costs 3 seconds; **END** lists what you missed and got right, each with **▶ PLAY JUST THESE**.
 - Wrong answers don't pass the turn: keep trying as many times as you like until you get it right or the cannon fires. Getting blasted moves the cannon on to the next skeleton. When you get it right, or get blasted, the right answer pops up on your screen only.
 - **Name-one** prompts (like "Name a DNS record type") stay up until every answer is found. Stuck? Everyone votes with **💡 HINT?**. Once every human has voted (bots go along), the answers nobody has found yet show as first letters and blanks. **★ Real test questions** are the 30 questions from the actual Cyber 2 test, with its answer choices (the **REAL TEST** mode plays only those): type the answer in your own words, or press **💡 HINT** to see the choices and type a letter (A–D). Each player gets two guesses; a second miss fires the cannon at them.
 - **Everybody answers MCQ**: every skeleton answers each test question before it changes. Until you've answered, others' typing is hidden (dots, then ✓ or ✗); once you're done you see what everyone types and answers.
